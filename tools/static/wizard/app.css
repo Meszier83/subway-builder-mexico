@@ -30,7 +30,7 @@
       color: #181615;
     }
 
-    .text-white:not(.wizard-toast, button, button *, .btn-accent, .bg-metro-orange *, .bg-metro-green *, .bg-emerald-600 *, .bg-emerald-700 *, .badge-colored *, .bg-rose-500 *, .bg-rose-600 *, .bg-amber-500 *, .bg-amber-600 *, .bg-blue-600 *, .bg-blue-700 *, .bg-purple-600 *, .bg-stone-800 *, .bg-stone-900 *, [class*="bg-black"] *, [class*="bg-gray-8"] *, [class*="bg-gray-9"] *) {
+    .text-white:not(.wizard-toast, button, button *, .btn-accent, .bg-metro-orange, .bg-metro-orange *, .bg-metro-green, .bg-metro-green *, .bg-emerald-600, .bg-emerald-600 *, .bg-emerald-700, .bg-emerald-700 *, .badge-colored, .badge-colored *, .bg-rose-500, .bg-rose-500 *, .bg-rose-600, .bg-rose-600 *, .bg-amber-500, .bg-amber-500 *, .bg-amber-600, .bg-amber-600 *, .bg-blue-600, .bg-blue-600 *, .bg-blue-700, .bg-blue-700 *, .bg-purple-600, .bg-purple-600 *, .bg-stone-800, .bg-stone-800 *, .bg-stone-900, .bg-stone-900 *, [class*="bg-black"], [class*="bg-black"] *, [class*="bg-gray-8"], [class*="bg-gray-8"] *, [class*="bg-gray-9"], [class*="bg-gray-9"] *) {
       color: #181615 !important;
     }
 
@@ -455,8 +455,10 @@
 .source-card-heading, .source-card-tools, .source-file-row { justify-content: space-between; }
 .source-card-title { min-width: 0; }
 .source-card-purpose { margin: 4px 0 10px; color: #524b42; }
-.source-state, .source-guide-tag { display: inline-block; padding: 3px 8px; border-radius: 6px; background: #f3efe6; color: #524b42; font-size: 12px; flex-shrink: 0; }
-.source-state-warning { background: #fef3c7; color: #92400e; }
+.source-state, .source-guide-tag { display: inline-block; padding: 3px 8px; border-radius: 6px; background: #f3efe6; color: #524b42; font-size: 12px; flex-shrink: 0; border: 1px solid #d8d1c5; }
+.source-state-ok { background: #ecfdf5; color: #065f46; border-color: #6ee7b7; font-weight: 600; }
+.source-state-missing { background: #f5f5f4; color: #57534e; border-color: #d6d3d1; }
+.source-state-warning { background: #fef3c7; color: #92400e; border-color: #fcd34d; }
 .source-needs-extraction { border-color: #f59e0b; }
 .source-card-tools button, .source-guide-link { color: #15803d; font-weight: 600; font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
 .source-file-details { margin-top: 12px; border-top: 1px solid #e7e5e4; padding-top: 10px; }

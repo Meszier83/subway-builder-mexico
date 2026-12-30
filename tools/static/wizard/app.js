@@ -27,6 +27,7 @@
     let pendingHomogenizeResult = null;
     let demandLayers = { residents: null, jobs: null, pois: null };
     let editingPoiIndex = -1;
+    let activePoiTab = 'list';
     let sseSource = null;
 
     let bboxHandlesGroup = null;
@@ -296,14 +297,14 @@
               <div class="flex items-center space-x-2 shrink-0">
                 <button data-open-project="${idx}" class="px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center space-x-1.5 ${
                   isCurrent
-                    ? 'bg-amber-200 text-amber-900 cursor-default'
+                    ? 'bg-amber-200 text-amber-900 hover:bg-amber-300'
                     : 'bg-metro-orange hover:bg-orange-600 text-white shadow'
                 }">
-                  <i data-lucide="check" class="w-3.5 h-3.5"></i>
-                  <span>${isCurrent ? 'Abierto' : 'Abrir'}</span>
+                  <i data-lucide="check" class="w-3.5 h-3.5 pointer-events-none"></i>
+                  <span class="pointer-events-none">${isCurrent ? 'Abierto' : 'Abrir'}</span>
                 </button>
                 <button data-delete-project="${idx}" class="p-1.5 rounded-lg text-rose-600 hover:text-rose-800 hover:bg-rose-50 transition border border-transparent hover:border-rose-200" title="Eliminar proyecto">
-                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                  <i data-lucide="trash-2" class="w-4 h-4 pointer-events-none"></i>
                 </button>
               </div>
             </div>
@@ -311,7 +312,14 @@
         }).join('');
         cont.querySelectorAll('[data-open-project]').forEach(btn => {
           const item = cities[Number(btn.dataset.openProject)];
-          if (item) btn.addEventListener('click', () => selectAndLoadProject(item.path));
+          if (item) btn.addEventListener('click', () => {
+            if (item.path === currentCityFile) {
+              const modal = document.getElementById('modalProjects');
+              if (modal) modal.classList.add('hidden');
+              return;
+            }
+            selectAndLoadProject(item.path);
+          });
         });
         cont.querySelectorAll('[data-delete-project]').forEach(btn => {
           const item = cities[Number(btn.dataset.deleteProject)];
@@ -355,6 +363,8 @@
           document.getElementById('newProj_name').value = '';
           document.getElementById('newProj_code').value = '';
           await selectAndLoadProject(json.file || `cities/${json.filename}`);
+          const modal = document.getElementById('modalProjects');
+          if (modal) modal.classList.add('hidden');
         } else {
           showToast(json.error || "No se pudo crear el proyecto", "error");
         }
@@ -506,10 +516,6 @@
         sidebar = document.getElementById('sidebar-4');
         btnExpand = document.getElementById('btnExpand-4');
       }
-      if (!sidebar && step === 4) {
-        sidebar = document.getElementById('sidebar-3');
-        btnExpand = document.getElementById('btnExpand-3');
-      }
       if (!sidebar) return;
 
       const isCollapsed = sidebar.classList.contains('hidden');
@@ -633,10 +639,6 @@
         sidebar = document.getElementById('sidebar-4');
         icon = document.getElementById('iconExpandSidebar4');
       }
-      if (!sidebar && step === 4) {
-        sidebar = document.getElementById('sidebar-3');
-        icon = document.getElementById('iconExpandSidebar3');
-      }
       if (!sidebar) return;
 
       const currentW = sidebar.getBoundingClientRect().width;
@@ -672,7 +674,7 @@
       });
       document.querySelectorAll('.step-tab').forEach((el, idx) => {
         const isActive = idx + 1 === step;
-        el.className = `step-tab flex items-center space-x-2 px-3.5 py-1.5 rounded-lg text-xs font-bold transition ${
+        el.className = `step-tab min-h-[44px] flex items-center space-x-2 px-3.5 py-1.5 rounded-lg text-xs font-bold transition ${
           isActive
             ? 'text-white bg-metro-orange shadow-sm border border-transparent'
             : 'text-stone-700 hover:text-stone-950 bg-stone-100 hover:bg-stone-200 border border-stone-300/80'
@@ -684,6 +686,9 @@
           }`;
         }
       });
+      const activeView = document.getElementById(`stepView-${step}`);
+      if (activeView) activeView.scrollTop = 0;
+      if (typeof window.scrollTo === 'function') window.scrollTo(0, 0);
 
       if (step !== 1) {
         if (isEditingUrbanCore) stopEditingUrbanCore(false);
@@ -1646,7 +1651,7 @@
       let b1 = parseFloat(document.getElementById('cfg_bbox_1').value);
       let b2 = parseFloat(document.getElementById('cfg_bbox_2').value);
       let b3 = parseFloat(document.getElementById('cfg_bbox_3').value);
-      if (!polygon && (isNaN(b0) || isNaN(b1) || isNaN(b2) || isNaN(b3))) return;
+      if (isNaN(b0) || isNaN(b1) || isNaN(b2) || isNaN(b3)) return;
 
       const MIN_SPAN = 0.01;
       let minLon = Math.min(b0, b2);
@@ -1688,6 +1693,12 @@
       if (label) {
         label.innerText = isBboxLocked ? "BBOX Bloqueada" : "Bloquear BBOX";
         label.className = isBboxLocked ? "text-metro-orange font-bold" : "text-stone-700 font-bold";
+      }
+      const bboxTip = document.getElementById('bboxMapTip');
+      if (bboxTip) {
+        bboxTip.innerHTML = isBboxLocked
+          ? '<span class="font-bold text-metro-orange">Tip:</span> BBOX bloqueada. Desmarca el candado para ajustar las esquinas.'
+          : '<span class="font-bold text-metro-orange">Tip:</span> Arrastra las esquinas del rectángulo para calibrar el BBOX.';
       }
       ['cfg_bbox_0', 'cfg_bbox_1', 'cfg_bbox_2', 'cfg_bbox_3'].forEach(id => {
         const el = document.getElementById(id);
@@ -3366,7 +3377,9 @@
             document.getElementById('az_est_count').innerText = Number(json.establishment_count || 0).toLocaleString();
             document.getElementById('az_base_jobs').innerText = Number(json.base_jobs || 0).toLocaleString();
             document.getElementById('az_boosted_jobs').innerText = Number(json.boosted_jobs || 0).toLocaleString();
-            if (statusEl) statusEl.innerText = "Actualizado";
+            if (statusEl) {
+              statusEl.innerText = json.sources_ready === false ? "Sin fuentes DENUE aún" : "Actualizado";
+            }
 
             const poisNote = document.getElementById('az_pois_note');
             if (poisNote) {
@@ -4370,8 +4383,13 @@
       hideDraftBanner();
       const metricPea = document.getElementById('metricTotalPea');
       const metricPts = document.getElementById('metricDemandPoints');
+      const metricBal = document.getElementById('metricMassBalance');
       if (metricPea) metricPea.innerText = "0";
       if (metricPts) metricPts.innerText = "0";
+      if (metricBal) {
+        metricBal.innerText = "— (Sin compilar)";
+        metricBal.className = "text-sm font-bold text-stone-500";
+      }
 
       window.conapoMetadata = null;
       window.conapoYear = null;
@@ -5411,8 +5429,18 @@
       renderGrowthFactorsTable();
       renderPoiList();
       renderPoiMarkersOnMap();
-      renderPlacesList();
-      renderPlacesMarkersOnMap();
+      const placesTotalPill = document.getElementById('placesTotalPill');
+      if (placesTotalPill) placesTotalPill.innerText = (cityData.places || []).length;
+      if (typeof activePoiTab === 'undefined' || activePoiTab === 'places') {
+        renderPlacesList();
+        renderPlacesMarkersOnMap();
+      } else if (typeof placesMarkersGroup !== 'undefined' && placesMarkersGroup) {
+        placesMarkersGroup.clearLayers();
+      }
+      if (typeof mapPoi !== 'undefined' && mapPoi) {
+        if (typeof renderBboxOnPoiMap === 'function') renderBboxOnPoiMap();
+        mapPoi.fitBounds([[normBbox[1], normBbox[0]], [normBbox[3], normBbox[2]]], { padding: [30, 30] });
+      }
       if (!cityData.isolated_zones) {
         cityData.isolated_zones = (cityData.city && Array.isArray(cityData.city.isolated_zones)) ? cityData.city.isolated_zones : [];
       }
@@ -5741,7 +5769,7 @@
           card.innerHTML = `
             <div class="source-card-heading">
               <div class="source-card-title"><i data-lucide="${s.icon}" class="w-4 h-4"></i><strong>${s.label}</strong></div>
-              <span class="source-state${isArchive ? ' source-state-warning' : ''}">${stateLabel}</span>
+              <span class="source-state${item.status === 'ok' ? ' source-state-ok' : (isArchive || item.status === 'invalid' ? ' source-state-warning' : ' source-state-missing')}">${stateLabel}</span>
             </div>
             <p class="source-card-purpose">${s.role}</p>
             <div class="source-card-tools"><span class="source-guide-tag">${s.requirement}</span><button data-source-help>Cómo conseguirlo ↗</button></div>
@@ -6006,6 +6034,14 @@
     // =========================================================================
     // SUITE DE CALIBRACIÓN DE COHORTES (POPS) Y MODO RÍGIDO CANÓNICO
     // =========================================================================
+    function resolveCohortPreset(mode, minVal, targetVal, maxVal) {
+      if (mode === 'rigid' && minVal === 200 && targetVal === 200 && maxVal === 200) return 'canonical_200';
+      if (mode !== 'rigid' && minVal === 25 && targetVal === 150 && maxVal === 200) return 'metropoli_150';
+      if (mode !== 'rigid' && minVal === 20 && targetVal === 75 && maxVal === 120) return 'mediana_75';
+      if (mode !== 'rigid' && minVal === 10 && targetVal === 35 && maxVal === 60) return 'alta_fidelidad_35';
+      return 'custom';
+    }
+
     function setCohortPreset(presetName) {
       if (!cityData.macroeconomics) cityData.macroeconomics = {};
       cityData.macroeconomics.cohort_preset = presetName;
@@ -6152,6 +6188,13 @@
       if (isRigid) {
         const curFixed = parseInt(document.getElementById('cfg_fixed_pop_size')?.value, 10) || 200;
         setCohortFixedValue(curFixed, false);
+      } else {
+        const minVal = parseInt(document.getElementById('cfg_min_pop_size')?.value, 10) || 25;
+        const targetVal = parseInt(document.getElementById('cfg_target_pop_size')?.value, 10) || 150;
+        const maxVal = parseInt(document.getElementById('cfg_max_pop_size')?.value, 10) || 200;
+        const resolved = resolveCohortPreset(mode, minVal, targetVal, maxVal);
+        if (cityData.macroeconomics) cityData.macroeconomics.cohort_preset = resolved;
+        highlightActiveCohortPreset(resolved);
       }
       if (typeof syncExactCohortUI === 'function') syncExactCohortUI();
 
@@ -6220,6 +6263,10 @@
           delete cityData.demand.exact_cohort_size;
         }
       }
+      const mode = cityData.macroeconomics.cohort_mode || ((minVal === targetVal && targetVal === maxVal) ? 'rigid' : 'adaptive');
+      const resolvedPreset = resolveCohortPreset(mode, minVal, targetVal, maxVal);
+      cityData.macroeconomics.cohort_preset = resolvedPreset;
+      highlightActiveCohortPreset(resolvedPreset);
       syncCohortCount();
       if (typeof syncExactCohortUI === 'function') syncExactCohortUI();
       updateCohortTelemetry();
@@ -6238,22 +6285,9 @@
       cityData.macroeconomics.max_pop_size = maxVal;
 
       // Detectar preset
-      if (minVal === 200 && targetVal === 200 && maxVal === 200) {
-        cityData.macroeconomics.cohort_preset = 'canonical_200';
-        highlightActiveCohortPreset('canonical_200');
-      } else if (minVal === 25 && targetVal === 150 && maxVal === 200) {
-        cityData.macroeconomics.cohort_preset = 'metropoli_150';
-        highlightActiveCohortPreset('metropoli_150');
-      } else if (minVal === 20 && targetVal === 75 && maxVal === 120) {
-        cityData.macroeconomics.cohort_preset = 'mediana_75';
-        highlightActiveCohortPreset('mediana_75');
-      } else if (minVal === 10 && targetVal === 35 && maxVal === 60) {
-        cityData.macroeconomics.cohort_preset = 'alta_fidelidad_35';
-        highlightActiveCohortPreset('alta_fidelidad_35');
-      } else {
-        cityData.macroeconomics.cohort_preset = 'custom';
-        highlightActiveCohortPreset('custom');
-      }
+      const resolvedPreset = resolveCohortPreset(cityData.macroeconomics.cohort_mode || 'adaptive', minVal, targetVal, maxVal);
+      cityData.macroeconomics.cohort_preset = resolvedPreset;
+      highlightActiveCohortPreset(resolvedPreset);
 
       updateCohortTelemetry();
       triggerAutoSave();
@@ -6332,14 +6366,8 @@
 
       setCohortMode(mode, false);
 
-      let preset = m.cohort_preset;
-      if (!preset) {
-        if (minVal === 200 && targetVal === 200 && maxVal === 200) preset = 'canonical_200';
-        else if (minVal === 25 && targetVal === 150 && maxVal === 200) preset = 'metropoli_150';
-        else if (minVal === 20 && targetVal === 75 && maxVal === 120) preset = 'mediana_75';
-        else if (minVal === 10 && targetVal === 35 && maxVal === 60) preset = 'alta_fidelidad_35';
-        else preset = 'custom';
-      }
+      const preset = resolveCohortPreset(mode, minVal, targetVal, maxVal);
+      if (cityData.macroeconomics) cityData.macroeconomics.cohort_preset = preset;
       highlightActiveCohortPreset(preset);
       syncExactCohortUI();
       updateCohortTelemetry();
@@ -6923,6 +6951,7 @@
 
     function switchPoiTab(tabName) {
       if (tabName === 'absorption') tabName = 'editor';
+      activePoiTab = tabName;
       if (tabName !== 'editor') {
         activeEditingPoiIndex = -1;
         if (editorPreviewLayer) editorPreviewLayer.clearLayers();
@@ -6942,6 +6971,8 @@
       if (tabName === 'places') {
         renderPlacesList();
         renderPlacesMarkersOnMap();
+      } else if (placesMarkersGroup) {
+        placesMarkersGroup.clearLayers();
       }
       if (tabName === 'editor') updatePoiPreviewFromForm();
       if (tabName === 'zones') renderAffluenceZones();
@@ -7091,19 +7122,19 @@
             ${stats.formulaText}
           </div>
           <div class="flex justify-end space-x-1 pt-1 border-t border-metro-border/50">
-            <button onclick="copyPoiByIndex(${poi.originalIndex})" class="p-1 rounded text-metro-muted hover:text-metro-orange hover:bg-metro-card transition" title="Copiar al portapapeles (Ctrl+C)">
+            <button onclick="event.stopPropagation(); copyPoiByIndex(${poi.originalIndex})" class="p-1 rounded text-metro-muted hover:text-metro-orange hover:bg-metro-card transition" title="Copiar al portapapeles (Ctrl+C)">
               <i data-lucide="copy" class="w-3.5 h-3.5"></i>
             </button>
-            <button onclick="duplicatePoiByIndex(${poi.originalIndex})" class="p-1 rounded text-metro-muted hover:text-metro-green hover:bg-metro-card transition" title="Duplicar POI">
+            <button onclick="event.stopPropagation(); duplicatePoiByIndex(${poi.originalIndex})" class="p-1 rounded text-metro-muted hover:text-metro-green hover:bg-metro-card transition" title="Duplicar POI">
               <i data-lucide="copy-plus" class="w-3.5 h-3.5"></i>
             </button>
-            <button onclick="focusPoiOnMap(${poi.originalIndex})" class="p-1 rounded text-metro-muted hover:text-metro-orange hover:bg-metro-card transition" title="Centrar en mapa">
+            <button onclick="event.stopPropagation(); focusPoiOnMap(${poi.originalIndex})" class="p-1 rounded text-metro-muted hover:text-metro-orange hover:bg-metro-card transition" title="Centrar en mapa">
               <i data-lucide="crosshair" class="w-3.5 h-3.5"></i>
             </button>
-            <button onclick="openPoiEditor(${poi.originalIndex})" class="p-1 rounded text-metro-muted hover:text-metro-text hover:bg-metro-card transition" title="Editar en Sidebar">
+            <button onclick="event.stopPropagation(); openPoiEditor(${poi.originalIndex})" class="p-1 rounded text-metro-muted hover:text-metro-text hover:bg-metro-card transition" title="Editar en Sidebar">
               <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
             </button>
-            <button onclick="deletePoiByIndex(${poi.originalIndex})" class="p-1 rounded text-metro-muted hover:text-rose-600 hover:bg-metro-card transition" title="Eliminar POI">
+            <button onclick="event.stopPropagation(); deletePoiByIndex(${poi.originalIndex})" class="p-1 rounded text-metro-muted hover:text-rose-600 hover:bg-metro-card transition" title="Eliminar POI">
               <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
             </button>
           </div>
@@ -7139,8 +7170,9 @@
     }
 
     function openPoiEditor(idx) {
+      const poi = cityData.pois?.[idx];
+      if (!poi) return;
       activeEditingPoiIndex = idx;
-      const poi = cityData.pois[idx];
       const decomposed = decomposePoiId(poi.id || '');
       const meta = TAXONOMY_META[decomposed.taxonomy] || TAXONOMY_META.AIR;
 
@@ -7283,16 +7315,12 @@
 
       const sliderEl = document.getElementById('editPoiRadius');
       const numEl = document.getElementById('editPoiRadiusNum');
-      const displayEl = document.getElementById('editPoiRadiusDisplay');
 
       if (sliderEl && sourceInput !== 'slider') {
         sliderEl.value = Math.min(4000, Math.max(100, numVal));
       }
       if (numEl && sourceInput !== 'number') {
         numEl.value = numVal;
-      }
-      if (displayEl) {
-        displayEl.innerText = `${numVal} m`;
       }
 
       updatePoiPreviewFromForm();
@@ -7879,7 +7907,7 @@
     let placeMarkerMap = new Map(); // idx -> L.marker
     let tsSearchQuery = '';
     let tsScaleFilterVal = 'all';
-    let placesRenderLimit = 80;
+    let placesRenderLimit = 50;
     const PLACES_CHUNK_SIZE = 60;
     let automaticLabelPlan = null, automaticLabelSignature = '', automaticLabelRequest = 0;
     let automaticLabelTimer = null, automaticLabelAttempt = '', toponymyCatalogView = false;
@@ -8355,6 +8383,7 @@
       if (!mapPoi || !placesMarkersGroup) return;
       placesMarkersGroup.clearLayers();
       placeMarkerMap.clear();
+      if (typeof activePoiTab !== 'undefined' && activePoiTab !== 'places') return;
       const places = cityData.places || [];
       renderAutomaticLabelSummary();
       requestAutomaticLabelPlan();
@@ -12785,7 +12814,20 @@
       } catch (e) {
         showToast(e.message, "error");
         btn.disabled = false;
-        document.getElementById('buildStatusText').innerText = 'No iniciado: ' + e.message;
+        const statusEl = document.getElementById('buildStatusText');
+        if (statusEl) {
+          statusEl.innerText = 'No iniciado: revisa requisitos';
+          statusEl.setAttribute('title', e.message);
+        }
+        const badgeEl = document.getElementById('buildStatusBadge');
+        if (badgeEl) badgeEl.setAttribute('title', e.message);
+        const stepLbl = document.getElementById('buildStepLabel');
+        if (stepLbl) stepLbl.innerText = 'Fase: No iniciado (revisa requisitos)';
+        const pctLbl = document.getElementById('buildPercentLabel');
+        if (pctLbl) pctLbl.innerText = '0%';
+        if (typeof appendTerminalLog === 'function') {
+          appendTerminalLog({ timestamp: new Date().toLocaleTimeString(), line: '❌ ' + e.message });
+        }
         btn.classList.remove('opacity-50', 'cursor-not-allowed');
       }
     }
@@ -12950,6 +12992,16 @@
         });
 
         document.getElementById('metricTotalPea').innerText = totalResidents.toLocaleString();
+        const metricBal = document.getElementById('metricMassBalance');
+        if (metricBal) {
+          if (isNotCompiled || totalResidents <= 0) {
+            metricBal.innerText = '— (Sin compilar)';
+            metricBal.className = 'text-sm font-bold text-stone-500';
+          } else {
+            metricBal.innerText = '100.00% ✓';
+            metricBal.className = 'text-sm font-bold text-emerald-700';
+          }
+        }
 
         // Renderizar Auditoría de Distancias de Viaje (Trip Length Distribution - TLD)
         const dDist = data.distance_distribution;

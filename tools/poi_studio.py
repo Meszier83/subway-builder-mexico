@@ -36,11 +36,13 @@ def get_available_cities() -> List[Dict[str, Any]]:
             city = data.get("city", {})
             pois = data.get("pois", [])
             rel_path = os.path.relpath(fpath, ROOT_DIR).replace("\\", "/")
+            slug = os.path.splitext(fname)[0].lower()
             cities_list.append({
                 "path": rel_path,
                 "filename": fname,
                 "code": city.get("code", "???"),
                 "name": city.get("name", fname.replace(".yaml", "").capitalize()),
+                "data_dir": data.get("data_dir") or f"data/{slug}",
                 "poi_count": len(pois) if isinstance(pois, list) else 0
             })
         except Exception as e:

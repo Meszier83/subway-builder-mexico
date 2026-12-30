@@ -175,6 +175,67 @@ class TestWizardR2AdversarialReview(unittest.TestCase):
             self.assertIn('city', cfg, f"Missing 'city' in {yaml_path}")
             self.assertIn('macroeconomics', cfg, f"Missing 'macroeconomics' in {yaml_path}")
 
+    def test_tailwind_css_covers_wizard_color_utilities(self):
+        import re
+        root = Path(wizard.ROOT_DIR)
+        html = (root / 'tools/templates/wizard.html').read_text(encoding='utf-8')
+        js = (root / 'tools/static/wizard/app.js').read_text(encoding='utf-8')
+        tw = (root / 'tools/static/wizard/tailwind.css').read_text(encoding='utf-8')
+        pattern = r'\b(?:bg|text|border)-(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-(?:50|100|200|300|400|500|600|700|800|900|950)\b'
+        used = set(re.findall(pattern, html + '\n' + js))
+        missing = sorted(cls for cls in used if not re.search(rf'(?:\.|\\:){re.escape(cls)}\b', tw))
+        self.assertEqual(missing, [], f'Tailwind CSS is stale; missing utilities: {missing}. Run: node tools/build_wizard_assets.cjs')
+
+    def test_affluence_inspect_without_denue_returns_200(self):
+        import tempfile
+        from unittest.mock import patch
+        from tools import poi_studio
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            cities = root / 'cities'
+            cities.mkdir(parents=True)
+            (root / 'data' / 'empty_proj').mkdir(parents=True)
+            city_yaml = cities / 'empty_proj.yaml'
+            city_yaml.write_text(
+                'city:\n  code: EMP\n  name: Empty\n  bbox: [-99.3, 19.2, -98.9, 19.6]\n'
+                'data_dir: data/empty_proj\n'
+                'pois:\n  - id: AIR_One\n    loc: [-99.1, 19.4]\n    jobs: 1000\n',
+                encoding='utf-8',
+            )
+            server = wizard.WizardHTTPServer(('127.0.0.1', 0), wizard.WizardRequestHandler)
+            port = server.server_port
+            t = threading.Thread(target=server.serve_forever, daemon=True)
+            t.start()
+            try:
+                with patch.object(wizard, 'ROOT_DIR', str(root)), \
+                     patch.object(wizard, 'CITIES_DIR', str(cities)), \
+                     patch.object(wizard, 'DATA_DIR', str(root / 'data')), \
+                     patch.object(poi_studio, 'ROOT_DIR', str(root)), \
+                     patch.object(poi_studio, 'CITIES_DIR', str(cities)):
+                    client = http.client.HTTPConnection('127.0.0.1', port, timeout=10)
+                    payload = json.dumps({
+                        'file': 'cities/empty_proj.yaml',
+                        'zone': {
+                            'id': 'zone_test',
+                            'multiplier': 2.0,
+                            'type': 'polygon',
+                            'coordinates': [[-99.2, 19.3], [-99.0, 19.3], [-99.0, 19.5], [-99.2, 19.5], [-99.2, 19.3]],
+                        },
+                    }).encode('utf-8')
+                    client.request('POST', '/api/affluence-zones/inspect', body=payload, headers={'Content-Type': 'application/json'})
+                    resp = client.getresponse()
+                    body = json.loads(resp.read().decode('utf-8'))
+                    client.close()
+            finally:
+                server.shutdown()
+                server.server_close()
+                t.join()
+            self.assertEqual(resp.status, 200, body)
+            self.assertEqual(body.get('status'), 'ok')
+            self.assertFalse(body.get('sources_ready'))
+            self.assertEqual(body.get('base_jobs'), 0)
+            self.assertEqual(len(body.get('pois_inside', [])), 1)
+
 
 if __name__ == '__main__':
     unittest.main()

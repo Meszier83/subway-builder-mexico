@@ -326,12 +326,14 @@ def get_available_cities() -> List[Dict[str, Any]]:
             pois = data.get("pois", [])
             macro = data.get("macroeconomics", {})
             rel_path = os.path.relpath(fpath, ROOT_DIR).replace("\\", "/")
+            slug = os.path.splitext(fname)[0].lower()
             cities_list.append({
                 "path": rel_path,
                 "filename": fname,
                 "code": city.get("code", "???"),
                 "name": city.get("name", fname.replace(".yaml", "").capitalize()),
                 "description": city.get("description", ""),
+                "data_dir": data.get("data_dir") or f"data/{slug}",
                 "bbox": city.get("bbox", []),
                 "poi_count": len(pois) if isinstance(pois, list) else 0,
                 "tasa_pea": macro.get("tasa_pea", 0.62),
@@ -2207,7 +2209,8 @@ class WizardRequestHandler(BaseHTTPRequestHandler):
     def handle_shutdown_request(self):
         """Detiene ordenadamente el servidor del Wizard, libera contenedores y termina el proceso."""
         try:
-            city_cfg = active_build.get('config_file')
+            with build_lock:
+                city_cfg = active_build.get('config_file')
             if city_cfg:
                 try:
                     from sb_mexico.osrm import stop_osrm_daemon_wsl
@@ -2916,7 +2919,13 @@ class WizardRequestHandler(BaseHTTPRequestHandler):
 
                 cdata = load_city_data(city_file) if city_file else {}
                 bbox = cdata.get("city", {}).get("bbox")
-                sample_pts = load_demand_sample(bbox, city_file=city_file)
+                sources_ready = True
+                try:
+                    sample_pts = load_demand_sample(bbox, city_file=city_file)
+                except ValueError as src_err:
+                    print(f"[WARN] /api/affluence-zones/inspect sin fuentes completas ({city_file}): {src_err}", file=sys.stderr)
+                    sample_pts = []
+                    sources_ready = False
 
                 multiplier = float(zone_data.get("multiplier", 1.0))
                 est_count = 0
@@ -2973,6 +2982,7 @@ class WizardRequestHandler(BaseHTTPRequestHandler):
 
                 self.serve_json({
                     "status": "ok",
+                    "sources_ready": sources_ready,
                     "establishment_count": est_count,
                     "base_jobs": base_jobs,
                     "boosted_jobs": boosted_jobs,

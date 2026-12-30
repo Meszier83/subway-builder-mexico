@@ -70,7 +70,7 @@ const controls = new Map();
 const element = id => {if (!controls.has(id)) controls.set(id,{value:'',innerText:'',className:''});return controls.get(id);};
 for (const [id,value] of Object.entries({cfg_demand_engine:'v2',cfg_min_pop_size:'25',cfg_target_pop_size:'150',cfg_max_pop_size:'200',cfg_cohort_count:'4000'})) element(id).value=value;
 element('cfg_demand_engine').checked=true;
-const context={document:{getElementById:element},cityData:{macroeconomics:{},demand:{engine:'v2'}},currentCityFile:'a.yaml',window:{}};
+const context={document:{getElementById:element},cityData:{macroeconomics:{},demand:{engine:'v2'}},currentCityFile:'a.yaml',window:{},highlightActiveCohortPreset(){}};
 vm.createContext(context);
 vm.runInContext(source.match(/    function workplaceSourceStatus\(.*?\n    }/s)[0],context);
 const employment=context.workplaceSourceStatus({mode:'historical_fine_transfer',reference_year:2023,
@@ -78,7 +78,7 @@ const employment=context.workplaceSourceStatus({mode:'historical_fine_transfer',
 assert.match(employment,/34.78% del peso/);
 assert.match(employment,/60 establecimientos conservan estimaciones DENUE/);
 assert.match(employment,/Antes del recorte urbano y POIs/);
-for (const name of ['selectedDemandEngine','syncCohortCount','updateCohortTelemetry','setCohortValues']) vm.runInContext(source.match(new RegExp('    function '+name+'\\(.*?\\n    }','s'))[0],context);
+for (const name of ['selectedDemandEngine','syncCohortCount','updateCohortTelemetry','resolveCohortPreset','setCohortValues']) vm.runInContext(source.match(new RegExp('    function '+name+'\\(.*?\\n    }','s'))[0],context);
 context.syncCohortCount(); assert.equal(context.cityData.demand.cohort_count,4000);
 context.updateCohortTelemetry(); assert.match(element('cohort_estimated_pops').innerText,/4,000 cohortes solicitadas/);
 context.window.demandV2CohortMetadata={file:'a.yaml',state:JSON.stringify(context.cityData),commuters:600000,report:{actual_count:4000,minimum_feasible:3000,options:{cohort_count:4000,min_pop_size:25,target_pop_size:150,max_pop_size:200}}};
@@ -95,6 +95,7 @@ assert.match(element('cohort_recommendation_text').innerText,/500 m/);
 assert.match(element('cohort_recommendation_text').innerText,/restos locales adicionales/);
 context.cityData.demand.fixed_cohort_size=200;
 context.setCohortValues(50,50,50,false); assert.equal(context.cityData.demand.fixed_cohort_size,50);
+assert.equal(context.cityData.macroeconomics.cohort_preset,'custom');
 assert.match(element('cohort_dynamics_text').innerText,/Hasta 50 personas/);
 context.cityData.demand.exact_cohort_size=true;
 context.updateCohortTelemetry();

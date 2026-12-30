@@ -33,9 +33,9 @@
         <path d="M10 85 V38 C10 18 26 10 46 10 H110" stroke="#F37021" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
         <path d="M26 85 V44 C26 30 36 24 50 24 H110" stroke="#00805B" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
         <path d="M40 85 V50 C40 40 46 36 56 36 H110" stroke="#E4007C" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
-        <circle cx="28" cy="28" r="4.5" fill="#FFFFFF"/>
-        <circle cx="42" cy="42" r="4" fill="#FFFFFF"/>
-        <circle cx="56" cy="56" r="3.5" fill="#FFFFFF"/>
+        <circle cx="28" cy="28" r="4.5" fill="#FFFFFF" stroke="#181615" stroke-width="1.5"/>
+        <circle cx="42" cy="42" r="4" fill="#FFFFFF" stroke="#181615" stroke-width="1.5"/>
+        <circle cx="56" cy="56" r="3.5" fill="#FFFFFF" stroke="#181615" stroke-width="1.5"/>
       </svg>
       <div>
         <div class="flex items-center space-x-2">
@@ -69,9 +69,9 @@
       </div>
 
       <!-- Estado de Conexión / Build -->
-      <div id="buildStatusBadge" class="flex items-center space-x-2 px-3 py-1.5 rounded-lg text-xs font-mono bg-white text-stone-900 border border-stone-300 shadow-sm">
-        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-        <span id="buildStatusText" class="font-medium">Cargando</span>
+      <div id="buildStatusBadge" class="flex items-center space-x-2 px-3 py-1.5 rounded-lg text-xs font-mono bg-white text-stone-900 border border-stone-300 shadow-sm max-w-[220px] shrink-0">
+        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0"></span>
+        <span id="buildStatusText" class="font-medium truncate">Cargando</span>
       </div>
 
       <!-- Botón Guardar Global -->
@@ -112,42 +112,42 @@
     <div class="flex items-center space-x-2 w-full max-w-5xl mx-auto justify-between">
       
       <!-- Paso 1 -->
-      <button onclick="goToStep(1)" id="stepTab-1" class="step-tab flex items-center space-x-2 px-3.5 py-1.5 rounded-lg text-xs font-bold transition text-white bg-metro-orange shadow-sm border border-transparent">
+      <button onclick="goToStep(1)" id="stepTab-1" class="step-tab min-h-[44px] flex items-center space-x-2 px-3.5 py-1.5 rounded-lg text-xs font-bold transition text-white bg-metro-orange shadow-sm border border-transparent">
         <span class="w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-mono font-bold bg-white text-metro-orange">1</span>
         <span>Delimitación & BBOX</span>
       </button>
       <div class="h-0.5 w-6 bg-metro-border"></div>
 
       <!-- Paso 2 -->
-      <button onclick="goToStep(2)" id="stepTab-2" class="step-tab flex items-center space-x-2 px-3.5 py-1.5 rounded-lg text-xs font-bold transition text-stone-700 hover:text-stone-950 bg-stone-100 hover:bg-stone-200 border border-stone-300/80">
+      <button onclick="goToStep(2)" id="stepTab-2" class="step-tab min-h-[44px] flex items-center space-x-2 px-3.5 py-1.5 rounded-lg text-xs font-bold transition text-stone-700 hover:text-stone-950 bg-stone-100 hover:bg-stone-200 border border-stone-300/80">
         <span class="w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-mono font-bold bg-stone-300 text-stone-700">2</span>
         <span>Fuentes de Datos</span>
       </button>
       <div class="h-0.5 w-6 bg-metro-border"></div>
 
       <!-- Paso 3 -->
-      <button onclick="goToStep(3)" id="stepTab-3" class="step-tab flex items-center space-x-2 px-3.5 py-1.5 rounded-lg text-xs font-bold transition text-stone-700 hover:text-stone-950 bg-stone-100 hover:bg-stone-200 border border-stone-300/80">
+      <button onclick="goToStep(3)" id="stepTab-3" class="step-tab min-h-[44px] flex items-center space-x-2 px-3.5 py-1.5 rounded-lg text-xs font-bold transition text-stone-700 hover:text-stone-950 bg-stone-100 hover:bg-stone-200 border border-stone-300/80">
         <span class="w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-mono font-bold bg-stone-300 text-stone-700">3</span>
         <span>POI Studio</span>
       </button>
       <div class="h-0.5 w-6 bg-metro-border"></div>
 
       <!-- Paso 4 -->
-      <button onclick="goToStep(4)" id="stepTab-4" class="step-tab flex items-center space-x-2 px-3.5 py-1.5 rounded-lg text-xs font-bold transition text-stone-700 hover:text-stone-950 bg-stone-100 hover:bg-stone-200 border border-stone-300/80">
+      <button onclick="goToStep(4)" id="stepTab-4" class="step-tab min-h-[44px] flex items-center space-x-2 px-3.5 py-1.5 rounded-lg text-xs font-bold transition text-stone-700 hover:text-stone-950 bg-stone-100 hover:bg-stone-200 border border-stone-300/80">
         <span class="w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-mono font-bold bg-stone-300 text-stone-700">4</span>
         <span>Demanda & Cohortes</span>
       </button>
       <div class="h-0.5 w-6 bg-metro-border"></div>
 
       <!-- Paso 5 -->
-      <button onclick="goToStep(5)" id="stepTab-5" class="step-tab flex items-center space-x-2 px-3.5 py-1.5 rounded-lg text-xs font-bold transition text-stone-700 hover:text-stone-950 bg-stone-100 hover:bg-stone-200 border border-stone-300/80">
+      <button onclick="goToStep(5)" id="stepTab-5" class="step-tab min-h-[44px] flex items-center space-x-2 px-3.5 py-1.5 rounded-lg text-xs font-bold transition text-stone-700 hover:text-stone-950 bg-stone-100 hover:bg-stone-200 border border-stone-300/80">
         <span class="w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-mono font-bold bg-stone-300 text-stone-700">5</span>
         <span>Compilación</span>
       </button>
       <div class="h-0.5 w-6 bg-metro-border"></div>
 
       <!-- Paso 6 -->
-      <button onclick="goToStep(6)" id="stepTab-6" class="step-tab flex items-center space-x-2 px-3.5 py-1.5 rounded-lg text-xs font-bold transition text-stone-700 hover:text-stone-950 bg-stone-100 hover:bg-stone-200 border border-stone-300/80">
+      <button onclick="goToStep(6)" id="stepTab-6" class="step-tab min-h-[44px] flex items-center space-x-2 px-3.5 py-1.5 rounded-lg text-xs font-bold transition text-stone-700 hover:text-stone-950 bg-stone-100 hover:bg-stone-200 border border-stone-300/80">
         <span class="w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-mono font-bold bg-stone-300 text-stone-700">6</span>
         <span>Visor & Exportación</span>
       </button>
@@ -199,7 +199,7 @@
 
           <div>
             <label class="block text-stone-700 font-semibold mb-1">Descripción</label>
-            <input type="text" id="cfg_city_desc" class="w-full bg-white border border-stone-300 rounded-lg px-3 py-2 text-stone-900 font-medium focus:border-metro-orange focus:outline-none" placeholder="Descripción del proyecto">
+            <textarea id="cfg_city_desc" rows="2" class="w-full bg-white border border-stone-300 rounded-lg px-3 py-2 text-stone-900 font-medium focus:border-metro-orange focus:outline-none resize-y" placeholder="Descripción del proyecto"></textarea>
           </div>
 
           <!-- Coordenadas BBOX -->
@@ -646,7 +646,7 @@
       </div>
 
       <!-- Botón Flotante para Reabrir Barra Lateral -->
-      <button id="btnExpand-1" onclick="toggleSidebar(1)" class="hidden absolute top-6 left-6 z-[1000] bg-metro-card/90 backdrop-blur border border-metro-border text-white p-2 rounded-xl shadow-2xl hover:bg-metro-panel transition">
+      <button id="btnExpand-1" onclick="toggleSidebar(1)" class="hidden absolute top-24 left-3 z-[1000] bg-metro-card/90 backdrop-blur border border-metro-border text-white p-2 rounded-xl shadow-2xl hover:bg-metro-panel transition">
         <i data-lucide="panel-left-open" class="w-5 h-5 text-metro-orange"></i>
       </button>
 
@@ -682,7 +682,7 @@
           <button type="button" onclick="stopEditingUrbanCore()" class="bg-amber-600 hover:bg-amber-500 text-white text-[11px] font-bold px-2.5 py-0.5 rounded border border-amber-300/40 transition">Listo (Enter)</button>
         </div>
 
-        <div class="absolute bottom-4 left-4 bg-metro-card/90 backdrop-blur border border-metro-border px-3.5 py-2 rounded-lg text-xs text-gray-300 z-[999] shadow-lg pointer-events-none">
+        <div id="bboxMapTip" class="absolute bottom-4 left-4 bg-metro-card/90 backdrop-blur border border-metro-border px-3.5 py-2 rounded-lg text-xs text-gray-300 z-[999] shadow-lg pointer-events-none">
           <span class="font-bold text-metro-orange">Tip:</span> Arrastra las esquinas del rectángulo para calibrar el BBOX.
         </div>
       </div>
@@ -1386,7 +1386,7 @@
       </div>
 
       <!-- Botón Flotante para Reabrir Barra Lateral -->
-      <button id="btnExpand-4" onclick="toggleSidebar(4)" class="hidden absolute top-6 left-6 z-[1000] bg-metro-card/95 backdrop-blur border border-metro-border text-metro-text p-2 rounded-xl shadow-2xl hover:bg-metro-panel transition">
+      <button id="btnExpand-4" onclick="toggleSidebar(4)" class="hidden absolute top-24 left-3 z-[1000] bg-metro-card/95 backdrop-blur border border-metro-border text-metro-text p-2 rounded-xl shadow-2xl hover:bg-metro-panel transition">
         <i data-lucide="panel-left-open" class="w-5 h-5 text-metro-orange"></i>
       </button>
 
@@ -1394,54 +1394,54 @@
       <div class="flex-1 h-full bg-metro-card border border-metro-border rounded-xl overflow-hidden relative shadow-xl z-0">
         <div id="mapPoi" class="w-full h-full"></div>
 
-        <!-- Barra Flotante de Herramientas del Mapa (Top-Left) -->
-        <div class="absolute top-4 left-4 z-[990] flex flex-wrap gap-2">
+        <!-- Barra Flotante de Herramientas del Mapa (Top-Left despejado de zoom +/-) -->
+        <div class="absolute top-4 left-14 right-14 z-[990] flex flex-wrap gap-2">
           <button id="btnToggleDensityJobs" onclick="toggleDensityLayer('jobs')" class="px-2.5 py-1.5 bg-metro-card/90 backdrop-blur border border-metro-border text-metro-text text-[11px] font-bold rounded-lg shadow hover:bg-metro-panel transition flex items-center space-x-1.5">
             <span class="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block"></span>
-            <span>🔴 Empleos DENUE</span>
+            <span>Empleos DENUE</span>
           </button>
           <button id="btnToggleDensityPop" onclick="toggleDensityLayer('pop')" class="px-2.5 py-1.5 bg-metro-card/90 backdrop-blur border border-metro-border text-metro-text text-[11px] font-bold rounded-lg shadow hover:bg-metro-panel transition flex items-center space-x-1.5">
             <span class="w-2.5 h-2.5 rounded-full bg-blue-500 inline-block"></span>
-            <span>🔵 Residentes CPV</span>
+            <span>Residentes CPV</span>
           </button>
           <button id="btnToggleBoxSelect" onclick="toggleBoxSelectMode()" class="px-2.5 py-1.5 bg-metro-card/90 backdrop-blur border border-metro-border text-metro-text text-[11px] font-bold rounded-lg shadow hover:bg-metro-panel transition flex items-center space-x-1.5">
             <i data-lucide="box-select" class="w-3.5 h-3.5 text-amber-600"></i>
-            <span>📐 Medir Caja</span>
+            <span>Medir Caja</span>
           </button>
           <button id="btnTogglePolyMeasure" onclick="togglePolyMeasureMode()" class="px-2.5 py-1.5 bg-metro-card/90 backdrop-blur border border-metro-border text-metro-text text-[11px] font-bold rounded-lg shadow hover:bg-metro-panel transition flex items-center space-x-1.5">
             <i data-lucide="lasso" class="w-3.5 h-3.5 text-amber-600"></i>
-            <span>📐 Medir Polígono</span>
+            <span>Medir Polígono</span>
           </button>
           <button id="btnDrawZonePoly" onclick="startDrawingAffluenceZone('polygon')" class="px-2.5 py-1.5 bg-metro-card/90 backdrop-blur border border-amber-500/40 text-amber-700 text-[11px] font-bold rounded-lg shadow hover:bg-amber-500/10 transition flex items-center space-x-1.5">
             <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-500"></i>
-            <span>★ Trazar Zona</span>
+            <span>Trazar Zona</span>
           </button>
         </div>
 
         <!-- Banner Flotante de Trazado Activo de Zona de Afluencia -->
-        <div id="drawingZoneBanner" class="hidden absolute top-16 left-4 right-4 md:right-auto z-[995] bg-amber-900/90 text-amber-100 backdrop-blur px-4 py-2.5 rounded-xl border border-amber-500/50 shadow-2xl flex items-center justify-between space-x-3 text-xs">
+        <div id="drawingZoneBanner" class="hidden absolute bottom-14 left-1/2 -translate-x-1/2 max-w-[92%] z-[995] bg-amber-900/95 text-amber-100 backdrop-blur px-4 py-2.5 rounded-xl border border-amber-500/50 shadow-2xl flex items-center justify-between space-x-3 text-xs">
           <div class="flex items-center space-x-2">
             <i data-lucide="pencil" class="w-4 h-4 text-amber-400 animate-pulse"></i>
             <span id="drawingZoneInstructions">Haz clics en el mapa para delimitar vértices. Clic en primer vértice o Enter para cerrar.</span>
           </div>
-          <button onclick="cancelDrawingAffluenceZone()" class="px-2.5 py-1 bg-white/20 hover:bg-white/30 text-white rounded-lg font-bold text-[11px] transition">
+          <button onclick="cancelDrawingAffluenceZone()" class="px-2.5 py-1 bg-white/20 hover:bg-white/30 text-white rounded-lg font-bold text-[11px] transition shrink-0">
             Cancelar (Esc)
           </button>
         </div>
 
         <!-- Banner Flotante de Trazado Activo de Zona de Exclusión (Paso 4) -->
-        <div id="drawingExclusionBanner" class="hidden absolute top-16 left-4 right-4 md:right-auto z-[995] bg-rose-950/95 text-rose-100 backdrop-blur px-4 py-2.5 rounded-xl border border-rose-500/50 shadow-2xl flex items-center justify-between space-x-3 text-xs">
+        <div id="drawingExclusionBanner" class="hidden absolute bottom-14 left-1/2 -translate-x-1/2 max-w-[92%] z-[995] bg-rose-950/95 text-rose-100 backdrop-blur px-4 py-2.5 rounded-xl border border-rose-500/50 shadow-2xl flex items-center justify-between space-x-3 text-xs">
           <div class="flex items-center space-x-2">
             <i data-lucide="shield-alert" class="w-4 h-4 text-rose-400 animate-pulse"></i>
             <span id="drawingExclusionInstructions">Haz clics para trazar los vértices de exclusión (doble clic o Enter para cerrar).</span>
           </div>
-          <button onclick="cancelDrawingExclusionZone()" class="px-2.5 py-1 bg-rose-800/80 hover:bg-rose-700 text-white rounded-lg font-bold text-[11px] border border-rose-400/40 transition">
+          <button onclick="cancelDrawingExclusionZone()" class="px-2.5 py-1 bg-rose-800/80 hover:bg-rose-700 text-white rounded-lg font-bold text-[11px] border border-rose-400/40 transition shrink-0">
             Cancelar (Esc)
           </button>
         </div>
 
         <!-- Banner Flotante de Medición con Polígono / Lazo -->
-        <div id="polyMeasureBanner" class="hidden absolute top-16 left-4 right-4 md:right-auto z-[995] bg-amber-900/90 text-amber-100 backdrop-blur px-4 py-2.5 rounded-xl border border-amber-500/50 shadow-2xl flex items-center justify-between space-x-3 text-xs">
+        <div id="polyMeasureBanner" class="hidden absolute bottom-14 left-1/2 -translate-x-1/2 max-w-[92%] z-[995] bg-amber-900/95 text-amber-100 backdrop-blur px-4 py-2.5 rounded-xl border border-amber-500/50 shadow-2xl flex items-center justify-between space-x-3 text-xs">
           <div class="flex items-center space-x-2">
             <i data-lucide="pencil" class="w-4 h-4 text-amber-400 animate-pulse"></i>
             <span id="polyMeasureInstructions">Haz clics en el mapa para delimitar el área. Doble clic o clic en 'Finalizar' para medir.</span>
@@ -1574,7 +1574,7 @@
             <div class="flex justify-between items-center">
               <div class="flex items-center space-x-2">
                 <span class="text-stone-900 font-bold text-xs">Calibración de Cohortes de Pasajeros (Pops)</span>
-                <span class="text-[10px] px-1.5 py-0.5 bg-blue-100 border border-blue-200 text-blue-800 rounded font-semibold font-mono">Conserva PEA</span>
+                <span class="text-[10px] px-1.5 py-0.5 bg-blue-100 border border-blue-200 text-blue-800 rounded font-semibold font-mono">Conserva Viajeros</span>
               </div>
               <span id="cohort_badge_mode" class="text-[10px] text-stone-600 font-mono bg-white px-2 py-0.5 rounded border border-stone-200">Adaptativo</span>
             </div>
@@ -1686,7 +1686,7 @@
                 </div>
                 <div class="bg-white p-1.5 rounded border border-stone-200/70">
                   <span class="text-[10px] text-stone-500 block">Dinámica en Andenes:</span>
-                  <span id="cohort_dynamics_text" class="font-medium text-stone-700 truncate">Flujo escalonado continuo</span>
+                  <span id="cohort_dynamics_text" class="block font-medium text-stone-700 truncate">Flujo escalonado continuo</span>
                 </div>
               </div>
               <span id="cohort_recommendation_text" class="text-[10px] text-stone-500 block">
@@ -2062,17 +2062,17 @@
           </div>
 
           <div class="bg-metro-panel p-3 rounded-lg border border-metro-border">
-            <span class="text-gray-400 block text-[11px]">Población Económicamente Activa (PEA)</span>
+            <span class="text-gray-400 block text-[11px]">Viajeros Totales (Ocupados / PEA)</span>
             <span id="metricTotalPea" class="text-lg font-bold text-metro-green">0</span>
           </div>
 
           <div class="bg-metro-panel p-3 rounded-lg border border-metro-border">
-            <span class="text-gray-400 block text-[11px]">Conservación de Masa (&sum; Tij &equiv; PEA)</span>
-            <span id="metricMassBalance" class="text-sm font-bold text-emerald-400">100.00% &check;</span>
+            <span class="text-gray-400 block text-[11px]">Conservación de Masa (&sum; Tij &equiv; Viajeros)</span>
+            <span id="metricMassBalance" class="text-sm font-bold text-stone-500">&mdash; (Sin compilar)</span>
           </div>
 
           <p id="metricODMargins" class="text-xs text-gray-400 hidden"></p>
-          <p id="metricRoutingCalibration" class="text-[11px] text-cyan-300 bg-metro-panel p-2.5 rounded-lg border border-metro-border hidden"></p>
+          <p id="metricRoutingCalibration" class="text-[11px] text-sky-900 bg-metro-panel p-2.5 rounded-lg border border-metro-border hidden"></p>
 
           <!-- Panel de Auditoría de Distancias de Viaje (Trip Length Distribution - Colin Miller) -->
           <div id="panelDistanceDistribution" class="bg-metro-panel p-3 rounded-lg border border-metro-border space-y-2">
@@ -2128,7 +2128,7 @@
 
         <!-- Botón de Descarga -->
         <div class="pt-4 mt-auto space-y-2">
-          <button id="btnDownloadZip" onclick="downloadCityPackage()" class="w-full bg-metro-green hover:bg-emerald-600 text-white font-bold py-3 rounded-lg flex items-center justify-center space-x-2 shadow-lg transition">
+          <button id="btnDownloadZip" onclick="downloadCityPackage()" class="w-full bg-metro-green hover:bg-emerald-600 text-white font-bold py-3 rounded-lg flex items-center justify-center space-x-2 shadow-lg transition disabled:bg-stone-200 disabled:text-stone-500 disabled:border disabled:border-stone-300 disabled:shadow-none disabled:cursor-not-allowed">
             <i data-lucide="download" class="w-5 h-5"></i>
             <span>Descargar Paquete (.zip)</span>
           </button>
@@ -2143,7 +2143,7 @@
       </div>
 
       <!-- Botón Flotante para Reabrir Barra Lateral -->
-      <button id="btnExpand-6" onclick="toggleSidebar(6)" class="hidden absolute top-6 left-6 z-[1000] bg-metro-card/90 backdrop-blur border border-metro-border text-white p-2 rounded-xl shadow-2xl hover:bg-metro-panel transition">
+      <button id="btnExpand-6" onclick="toggleSidebar(6)" class="hidden absolute top-24 left-3 z-[1000] bg-metro-card/90 backdrop-blur border border-metro-border text-white p-2 rounded-xl shadow-2xl hover:bg-metro-panel transition">
         <i data-lucide="panel-left-open" class="w-5 h-5 text-metro-orange"></i>
       </button>
 
@@ -2216,7 +2216,7 @@
             <input type="text" id="newProj_name" class="w-full bg-white border border-stone-300 rounded-lg px-3 py-2 text-stone-900 font-medium" placeholder="Nombre del proyecto">
           </div>
           <div>
-            <label class="block text-stone-700 font-semibold mb-1">Código Clave (3 letras)</label>
+            <label class="block text-stone-700 font-semibold mb-1">Código Clave (3–4 letras)</label>
             <input type="text" id="newProj_code" maxlength="4" class="w-full bg-white border border-stone-300 rounded-lg px-3 py-2 text-stone-900 font-mono font-bold uppercase" placeholder="Código del proyecto">
           </div>
           <div class="flex items-end">
@@ -2439,8 +2439,8 @@
 
   <!-- Modal Crear / Editar Zona de Alta Afluencia -->
   <div id="modalAffluenceZone" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-    <div class="bg-white border border-stone-200 rounded-2xl p-6 w-full max-w-lg shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
-      <div class="flex justify-between items-center border-b border-stone-200 pb-3">
+    <div class="bg-white border border-stone-200 rounded-2xl w-full max-w-lg shadow-2xl max-h-[85vh] flex flex-col overflow-hidden">
+      <div class="flex justify-between items-center border-b border-stone-200 px-6 py-4 shrink-0">
         <div>
           <h3 id="modalAffluenceTitle" class="text-base font-bold text-stone-900 flex items-center space-x-2">
             <i data-lucide="sparkles" class="w-5 h-5 text-amber-500"></i>
@@ -2455,7 +2455,7 @@
 
       <input type="hidden" id="az_edit_index" value="-1">
 
-      <div class="space-y-3 text-xs">
+      <div class="space-y-3 text-xs px-6 py-4 overflow-y-auto flex-1 min-h-0">
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block text-stone-700 font-semibold mb-1">Nombre de la Zona</label>
@@ -2562,7 +2562,7 @@
         </div>
       </div>
 
-      <div class="flex justify-end space-x-2 pt-3 border-t border-stone-200">
+      <div class="flex justify-end space-x-2 px-6 py-3.5 border-t border-stone-200 bg-white shrink-0">
         <button onclick="closeAffluenceZoneModal()" class="px-4 py-2 bg-stone-100 text-stone-700 text-xs font-bold rounded-lg hover:bg-stone-200 transition">Cancelar</button>
         <button onclick="submitAffluenceZoneModal()" class="px-5 py-2 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-lg transition shadow flex items-center space-x-1.5">
           <i data-lucide="check" class="w-4 h-4"></i>
