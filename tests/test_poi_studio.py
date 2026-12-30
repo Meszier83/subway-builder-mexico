@@ -11,57 +11,130 @@ import yaml
 from tools.poi_studio import get_available_cities, load_city_data, save_city_pois
 
 class TestPoiStudio(unittest.TestCase):
+    def _create_synthetic_city(self, root_dir):
+        """Crea un proyecto sintético aislado para no depender de datos locales gitignored."""
+        from pathlib import Path
+        import pandas as pd
+
+        root = Path(root_dir)
+        cities_dir = root / "cities"
+        data_dir = root / "data" / "fixture_city"
+        cities_dir.mkdir(parents=True, exist_ok=True)
+        data_dir.mkdir(parents=True, exist_ok=True)
+
+        pois = [
+            {"id": "AIR_Test", "loc": [-86.874, 21.036], "jobs": 32000, "radius_m": 2500, "mode": "MAX"},
+            {"id": "UNI_Test", "loc": [-86.820, 21.190], "jobs": 4500, "radius_m": 800, "mode": "BOOST"},
+            {"id": "MED_Test", "loc": [-86.835, 21.155], "jobs": 3500, "radius_m": 600, "mode": "MAX"},
+            {"id": "SPO_Test", "loc": [-86.845, 21.145], "jobs": 5000, "radius_m": 800, "mode": "MAX"},
+            {"id": "TOU_Test", "loc": [-86.780, 21.120], "jobs": 6000, "radius_m": 700, "mode": "MAX"},
+        ]
+        cfg = {
+            "city": {
+                "code": "FIX",
+                "name": "Fixture City",
+                "bbox": [-87.0, 21.0, -86.7, 21.4],
+                "residential_placement": "legacy",
+            },
+            "data_dir": str(data_dir),
+            "demand": {"engine": "legacy"},
+            "macroeconomics": {
+                "tasa_pea": 0.65,
+                "til_1_state": 0.45,
+                "residential_employment": "legacy",
+                "workplace_employment": "legacy",
+            },
+            "pois": pois,
+        }
+        city_path = cities_dir / "fixture_city.yaml"
+        city_path.write_text(yaml.safe_dump(cfg, sort_keys=False), encoding="utf-8")
+
+        # Microdatos sintéticos CPV + DENUE enlazados por municipio/AGEB/manzana
+        denue_rows = []
+        cpv_rows = []
+        for idx in range(30):
+            lon = -86.90 + (idx % 6) * 0.02
+            lat = 21.10 + (idx // 6) * 0.02
+            mza = idx + 1
+            denue_rows.append({
+                "id": idx + 1,
+                "cve_ent": 23,
+                "cve_mun": 5,
+                "ageb": "001A",
+                "manzana": mza,
+                "longitud": lon,
+                "latitud": lat,
+                "per_ocu": "51 a 100 personas",
+            })
+            cpv_rows.append({
+                "ENTIDAD": 23,
+                "MUN": 5,
+                "LOC": "0001",
+                "AGEB": "001A",
+                "MZA": mza,
+                "POBTOT": 500,
+                "P_15YMAS": 380,
+            })
+        pd.DataFrame(denue_rows).to_csv(data_dir / "denue.csv", index=False)
+        pd.DataFrame(cpv_rows).to_csv(data_dir / "RESAGEBURB_fixture.csv", index=False)
+        return root, cities_dir, city_path
+
     def test_get_available_cities(self):
-        cities = get_available_cities()
+        from unittest.mock import patch
+        from tools import poi_studio
+        with tempfile.TemporaryDirectory() as tmp:
+            root, cities_dir, _ = self._create_synthetic_city(tmp)
+            with patch.object(poi_studio, "ROOT_DIR", str(root)), \
+                 patch.object(poi_studio, "CITIES_DIR", str(cities_dir)):
+                cities = get_available_cities()
         self.assertIsInstance(cities, list)
-        self.assertGreater(len(cities), 0)
-        codes = [c["code"] for c in cities]
-        self.assertTrue("CUN" in codes or "CUR" in codes)
+        self.assertEqual([c["code"] for c in cities], ["FIX"])
 
     def test_load_city_data(self):
-        data = load_city_data("cities/cancun.yaml")
+        from unittest.mock import patch
+        from tools import poi_studio
+        with tempfile.TemporaryDirectory() as tmp:
+            root, cities_dir, city_path = self._create_synthetic_city(tmp)
+            with patch.object(poi_studio, "ROOT_DIR", str(root)), \
+                 patch.object(poi_studio, "CITIES_DIR", str(cities_dir)):
+                data = load_city_data(str(city_path))
         self.assertIn("city", data)
         self.assertIn("macroeconomics", data)
         self.assertIn("pois", data)
         self.assertGreaterEqual(len(data["pois"]), 5)
 
     def test_save_and_reload_pois(self):
-        data = load_city_data("cities/cancun.yaml")
-        tmp_path = os.path.join(os.path.dirname(__file__), "tmp_test_city.yaml")
-        
-        with open(tmp_path, "w", encoding="utf-8") as f:
-            yaml.safe_dump(data, f)
+        from unittest.mock import patch
+        from tools import poi_studio
+        with tempfile.TemporaryDirectory() as tmp:
+            root, cities_dir, city_path = self._create_synthetic_city(tmp)
+            with patch.object(poi_studio, "ROOT_DIR", str(root)), \
+                 patch.object(poi_studio, "CITIES_DIR", str(cities_dir)):
+                data = load_city_data(str(city_path))
+                new_test_pois = [
+                    {
+                        "id": "AIR_Test_Airport",
+                        "loc": [-86.874, 21.036],
+                        "jobs": 35000,
+                        "radius_m": 2500,
+                        "mode": "MAX"
+                    },
+                    {
+                        "id": "MED_Test_Hospital",
+                        "loc": [-86.820, 21.160],
+                        "jobs": 6000,
+                        "radius_m": 700,
+                        "mode": "BOOST"
+                    }
+                ]
 
-        try:
-            new_test_pois = [
-                {
-                    "id": "AIR_Test_Airport",
-                    "loc": [-86.874, 21.036],
-                    "jobs": 35000,
-                    "radius_m": 2500,
-                    "mode": "MAX"
-                },
-                {
-                    "id": "MED_Test_Hospital",
-                    "loc": [-86.820, 21.160],
-                    "jobs": 6000,
-                    "radius_m": 700,
-                    "mode": "BOOST"
-                }
-            ]
-
-            save_city_pois(tmp_path, new_test_pois)
-
-            # Recargar y verificar
-            reloaded = load_city_data(tmp_path)
+                save_city_pois(str(city_path), new_test_pois)
+                reloaded = load_city_data(str(city_path))
             self.assertEqual(len(reloaded["pois"]), 2)
             self.assertEqual(reloaded["pois"][0]["id"], "AIR_Test_Airport")
             self.assertEqual(reloaded["pois"][0]["jobs"], 35000)
             self.assertEqual(reloaded["pois"][1]["id"], "MED_Test_Hospital")
             self.assertEqual(reloaded["city"]["code"], data["city"]["code"])
-        finally:
-            if os.path.exists(tmp_path):
-                os.remove(tmp_path)
 
     def test_path_traversal_security(self):
         with self.assertRaises(PermissionError):
@@ -137,27 +210,29 @@ class TestPoiStudio(unittest.TestCase):
             if os.path.exists(test_dist_dir):
                 os.rmdir(test_dist_dir)
 
-    def test_load_demand_sample_from_raw_inegi_cancun(self):
-        """Verifica que en una ciudad real (Cancún), la densidad se genere de los archivos oficiales sin POIs."""
-        from tools.poi_studio import load_demand_sample, load_city_data
+    def test_load_demand_sample_from_raw_inegi_excludes_declared_pois(self):
+        """Verifica que la densidad generada desde INEGI sintético nunca incluya POIs declarados."""
+        from unittest.mock import patch
+        from tools import poi_studio
 
-        cdata = load_city_data("cities/cancun.yaml")
-        declared_pois = {p["id"] for p in cdata.get("pois", [])}
+        with tempfile.TemporaryDirectory() as tmp:
+            root, cities_dir, city_path = self._create_synthetic_city(tmp)
+            with patch.object(poi_studio, "ROOT_DIR", str(root)), \
+                 patch.object(poi_studio, "CITIES_DIR", str(cities_dir)):
+                cdata = load_city_data(str(city_path))
+                declared_pois = {p["id"] for p in cdata.get("pois", [])}
+                pts = poi_studio.load_demand_sample(city_file=str(city_path))
 
-        pts = load_demand_sample(city_file="cities/cancun.yaml")
-        self.assertGreater(len(pts), 500)
-
-        # Ningún punto de referencia debe ser un POI declarado
+        self.assertGreater(len(pts), 0)
         for p in pts:
             self.assertNotIn(p["id"], declared_pois)
             self.assertFalse(p.get("is_special", False))
             self.assertFalse(any(p["id"].startswith(pref) for pref in ("AIR_", "UNI_", "TOU_", "MED_", "SPO_", "TRA_")))
 
-        # Verificar que existan tanto empleos (DENUE) como habitantes (CPV)
         total_jobs = sum(p["jobs"] for p in pts)
         total_residents = sum(p["residents"] for p in pts)
-        self.assertGreater(total_jobs, 100_000)
-        self.assertGreater(total_residents, 500_000)
+        self.assertGreater(total_jobs, 0)
+        self.assertGreater(total_residents, 0)
 
     def test_load_city_data_affluence_zones(self):
         """Verifica que load_city_data cargue las zonas de afluencia activas."""

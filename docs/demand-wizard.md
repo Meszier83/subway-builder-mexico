@@ -405,7 +405,7 @@ python tools/check_building_index.py ruta/buildings_index.bin.gz
 El verificador comprueba por bloques la cabecera, tamaños, offsets, referencias
 y coordenadas.
 La evidencia y los límites de validación están en
-[los resultados de CDMX](cdmx-building-memory-results.md).
+los resultados históricos de CDMX (en historial de Git: `docs/cdmx-building-memory-results.md`).
 
 ### Lectura de DENUE con codificaciones mixtas
 
@@ -426,7 +426,7 @@ CDMX, sin retirar registros ni cambiar estratos, coordenadas o controles de
 empleo. Se puede continuar con **Omitir (Reutilizar existente)** en cartografía,
 **Compilar Demanda Completa** y empaquetado ZIP habilitado, siempre que las
 opciones cartográficas sigan correspondiendo a los archivos preparados.
-Ver [resultados y estado del reintento](denue-mixed-encoding-fix-results.md).
+Ver los resultados históricos en Git (`docs/denue-mixed-encoding-fix-results.md`).
 
 ### Memoria de asignación en mapas grandes
 

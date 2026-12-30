@@ -7,7 +7,7 @@ expuesto en el Wizard web. `demand.engine: legacy` se mantiene obsoleto
 `routing.driving_speed_multiplier != 1.0`). No migra ciudades existentes en
 `cities/` ni reinterpreta POIs.
 
-Resultados medidos y límites de aceptación: [Estado del candidato](demand-v2-acceptance.md).
+Los resultados históricos de aceptación del candidato se conservan en el historial de Git (`docs/demand-v2-acceptance.md`).
 
 ```yaml
 demand:

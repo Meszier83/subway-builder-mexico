@@ -47,13 +47,13 @@ Leer solo las referencias necesarias para la tarea:
 
 | Tarea | Referencia y puntos de entrada |
 | --- | --- |
-| Configurar ciudad o POIs | [city_configuration_guide.md](references/city_configuration_guide.md); `cities/*.yaml`, `tools/poi_studio.py` |
+| Configurar ciudad o POIs | [city_configuration_guide.md](references/city_configuration_guide.md); `cities/*.yaml`, Wizard Paso 4 (`tools/wizard.py`) |
 | Investigar universidades o preparar un prompt de campus | [POIs universitarios](../../../docs/college-pois.md): criterio vigente, prompt y revision en el Wizard |
 | Ingesta y calibracion | [data_sources_and_census.md](references/data_sources_and_census.md); `sb_mexico/inegi.py` |
-| Demanda y cohortes | [gravity_model_and_math.md](references/gravity_model_and_math.md); `sb_mexico/gravity.py`, `sb_mexico/pipeline.py` |
+| Demanda y cohortes | [gravity_model_and_math.md](references/gravity_model_and_math.md); `sb_mexico/demand_v2/`, `sb_mexico/gravity.py`, `sb_mexico/pipeline.py` |
 | Ruteo y cache OSRM | [routing_osrm_wsl.md](references/routing_osrm_wsl.md); `sb_mexico/osrm.py` |
 | Cartografia y depot | [cartography_and_depot.md](references/cartography_and_depot.md); `tools/patch_depot_wsl.py` |
-| Wizard y entrega | [wizard_and_tooling.md](references/wizard_and_tooling.md); `tools/wizard.py`, `build.py` |
+| Wizard y entrega | [wizard_and_tooling.md](references/wizard_and_tooling.md); `tools/wizard.py`, `tools/map_analyzer.py`, `build.py` |
 | Importacion o fallo del juego | [game_engine_specs.md](references/game_engine_specs.md), [troubleshooting_and_standards.md](references/troubleshooting_and_standards.md) |
 
 Antes de editar, leer los puntos de entrada pertinentes y las diferencias locales.
@@ -98,8 +98,8 @@ python3 .agents/skills/subway-builder/scripts/validate_city.py cities/<ciudad>.y
 python3 build.py cities/<ciudad>.yaml
 python3 build.py cities/<ciudad>.yaml --skip-map
 python3 tools/wizard.py
-python3 tools/poi_studio.py --city cities/<ciudad>.yaml
-python3 -m unittest discover -s tests -p 'test_gravity.py'
+python3 tools/map_analyzer.py
+python3 -m unittest discover -s tests -p 'test_demand_v2.py'
 ```
 
 El validador de ciudad hace comprobaciones estaticas parciales; no certifica

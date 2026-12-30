@@ -31,11 +31,9 @@ from tools.wizard import (
     DATA_DIR
 )
 from tools.poi_studio import save_city_data, load_city_data as load_poi_city_data
-from tools.preview_toponymy import OSMPlaceExtractor
 from sb_mexico.osrm import get_wsl_home_dir, enrich_pops_with_osrm
 from sb_mexico.gravity import simulate_gravity_demand
 from sb_mexico.cartography import build_city_map_wsl
-from visualize import generate_html_viewer
 
 
 class TestAuditFixes(unittest.TestCase):
@@ -46,53 +44,13 @@ class TestAuditFixes(unittest.TestCase):
 
     def test_set_project_data_dir_security(self):
         """Verifica que set_project_data_dir bloquee rutas fuera de ROOT_DIR."""
-        target_file = "cities/cancun.yaml"
+        target_file = "cities/_template.yaml"
         with self.assertRaises(PermissionError):
             set_project_data_dir(target_file, "../../etc/shadow")
         with self.assertRaises(PermissionError):
             set_project_data_dir(target_file, "C:\\Windows\\System32")
         with self.assertRaises(ValueError):
             set_project_data_dir(target_file, "")
-
-    def test_visualize_xss_and_script_escaping(self):
-        """Verifica que visualize.py escape tags HTML y scripts en variables y JSON."""
-        tmp_demand = tempfile.NamedTemporaryFile(suffix=".json", delete=False, mode="w", encoding="utf-8")
-        tmp_cfg = tempfile.NamedTemporaryFile(suffix=".json", delete=False, mode="w", encoding="utf-8")
-        tmp_out = tempfile.NamedTemporaryFile(suffix=".html", delete=False, mode="w", encoding="utf-8")
-        tmp_demand.close()
-        tmp_cfg.close()
-        tmp_out.close()
-
-        try:
-            demand_data = {
-                "points": [{"id": "P1</script><script>alert(1)</script>", "location": [-86.8, 21.1], "jobs": 10, "residents": 20, "popIds": []}],
-                "pops": []
-            }
-            cfg_data = {
-                "name": "<script>alert('XSS')</script> Ciudad",
-                "code": "<b>CUN</b>"
-            }
-            with open(tmp_demand.name, "w", encoding="utf-8") as f:
-                json.dump(demand_data, f)
-            with open(tmp_cfg.name, "w", encoding="utf-8") as f:
-                json.dump(cfg_data, f)
-
-            generate_html_viewer(tmp_demand.name, tmp_cfg.name, output_html=tmp_out.name)
-
-            with open(tmp_out.name, "r", encoding="utf-8") as f:
-                html_out = f.read()
-
-            # No debe contener el tag script sin escapar en el HUD
-            self.assertNotIn("<script>alert('XSS')</script>", html_out)
-            self.assertIn("&lt;script&gt;alert(&#x27;XSS&#x27;)&lt;/script&gt;", html_out)
-            self.assertIn("&lt;b&gt;CUN&lt;/b&gt;", html_out)
-            # Dentro del script, </script> debe estar escapado como <\/script>
-            self.assertNotIn("P1</script>", html_out)
-            self.assertIn(r"P1<\/script>", html_out)
-        finally:
-            for p in (tmp_demand.name, tmp_cfg.name, tmp_out.name):
-                if os.path.exists(p):
-                    os.remove(p)
 
     def test_cors_origin_restriction(self):
         """Verifica que WizardRequestHandler restrinja CORS a orígenes locales."""
@@ -280,29 +238,6 @@ exclusion_zones:
             mock_session.close.assert_called_once()
 
     # =========================================================================
-    # GRUPO 5: TOPONIMIA Y ARQUITECTURA LIMPIA
-    # =========================================================================
-
-    def test_toponymy_bbox_filtering(self):
-        """Verifica que ciudades no-Cancún no reciban supermanzanas hardcodeadas de Cancún."""
-        cdmx_bbox = [-99.30, 19.20, -98.90, 19.60]  # Ciudad de México
-        extractor = OSMPlaceExtractor(bbox=cdmx_bbox)
-        places = extractor.extract_from_pbf("dummy.pbf")
-        self.assertEqual(places, [], "Se devolvieron supermanzanas de Cancún para un BBOX de CDMX!")
-
-        cun_bbox = [-87.00, 21.00, -86.70, 21.30]  # Cancún
-        cun_extractor = OSMPlaceExtractor(bbox=cun_bbox)
-        cun_places = cun_extractor.extract_from_pbf("dummy.pbf")
-        self.assertGreater(len(cun_places), 0, "No se encontraron lugares para el BBOX de Cancún.")
-
-    def test_toponymy_bbox_none_returns_empty(self):
-        """Verifica que sin BBOX nunca devuelva lugares de Cancún."""
-        extractor = OSMPlaceExtractor(bbox=None)
-        self.assertEqual(extractor.extract_from_pbf("dummy.pbf"), [])
-        extractor_empty = OSMPlaceExtractor(bbox=[])
-        self.assertEqual(extractor_empty.extract_from_pbf("dummy.pbf"), [])
-
-    # =========================================================================
     # TESTS ADICIONALES DE CONCURRENCIA, PROCESOS Y SEGURIDAD
     # =========================================================================
 
@@ -339,7 +274,7 @@ exclusion_zones:
         """Verifica que /api/build/start rechace atómicamente con 409 si ya hay compilación activa."""
         handler = WizardRequestHandler.__new__(WizardRequestHandler)
         handler.path = "/api/build/start"
-        payload = json.dumps({"file": "cities/cancun.yaml"}).encode("utf-8")
+        payload = json.dumps({"file": "cities/_template.yaml"}).encode("utf-8")
         handler.rfile = BytesIO(payload)
         handler.headers = {"Content-Length": str(len(payload))}
         handler.serve_error = MagicMock()

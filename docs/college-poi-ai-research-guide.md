@@ -186,7 +186,7 @@ Useful local references:
 
 ## Lessons from the MID trial
 
-The [MID pilot report](../reports/college-poi-ai-pilot/MID/REPORT.md) records the
+The MID pilot report (`reports/college-poi-ai-pilot/MID/REPORT.md`, local artifact) records the
 trial, its source snapshots, campus comparison and unresolved cases.
 
 - Consult official campus/level/modality tables before commissioning separate
@@ -202,7 +202,7 @@ trial, its source snapshots, campus comparison and unresolved cases.
   as a research inventory; only entries with resolved demand belong in paste-ready
   POI YAML. Unknown demand must never be replaced with zero just to enable import.
 
-The [Torreón trial](../reports/college-poi-ai-pilot/TORN/REPORT.md) also checks
+The Torreón trial (`reports/college-poi-ai-pilot/TORN/REPORT.md`, local artifact) also checks
 cross-state discovery, schools classified outside higher-education DENUE codes,
 and campus points from maps linked by the institutions themselves. Reject a
 directory point in the wrong city even when its school name looks correct.

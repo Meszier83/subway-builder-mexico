@@ -1,8 +1,13 @@
-# Metodología vigente de Subway Builder México
+# Metodología de Subway Builder México
 
-Actualizada el 2026-10-05. Describe el camino predeterminado del pipeline y del
-Wizard. Las selecciones explícitas de métodos anteriores permiten reproducir
-proyectos históricos; no deben confundirse con este comportamiento.
+> [!NOTE]
+> El motor predeterminado vigente es **`demand.engine: v2`** con referencia
+> demográfica **EIC 2025** y calibración vial opcional post-OSRM
+> (`routing.driving_speed_multiplier`). Para el contrato y comportamiento actual,
+> consulta [docs/demand-wizard.md](docs/demand-wizard.md) y
+> [docs/demand-v2.md](docs/demand-v2.md). Las secciones siguientes conservan el
+> registro técnico de la revisión `balanced_integer_v1` (2026-10-05) cuyos
+> principios de conservación entera y trazabilidad siguen vigentes.
 
 ## Fuentes y significado de los conteos
 

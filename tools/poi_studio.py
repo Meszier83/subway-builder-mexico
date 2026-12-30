@@ -1,31 +1,23 @@
 #!/usr/bin/env python3
 """
-Subway Builder México v7.2 - POI Studio Server
-===============================================
-Servidor local interactivo para visualizar, crear, calibrar radios de absorción
-y validar POIs sobre mapas Leaflet y capas satelitales en tiempo real.
+Subway Builder México - POI Studio Helpers
+==========================================
+Módulo helper interno de persistencia YAML de ciudades/POIs/zonas y muestras
+de densidad para el Wizard unificado (`tools/wizard.py`) y la suite de pruebas.
 
-Uso:
-    python tools/poi_studio.py
-    python tools/poi_studio.py --city cities/cancun_riviera_maya.yaml
-    python tools/poi_studio.py --port 8085 --no-browser
+El servidor HTTP standalone fue retirado; el editor interactivo de POIs vive
+integrado en el Paso 4 del Wizard.
 """
 
 import os
-import sys
 import re
 import glob
 import json
 import yaml
-import argparse
-import webbrowser
-from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
-from urllib.parse import urlparse, parse_qs
 from typing import Dict, Any, List, Optional, Tuple
 
 ROOT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 CITIES_DIR = os.path.join(ROOT_DIR, "cities")
-TEMPLATE_HTML_PATH = os.path.join(os.path.dirname(__file__), "templates", "poi_studio.html")
 
 
 def get_available_cities() -> List[Dict[str, Any]]:
@@ -705,213 +697,3 @@ def load_demand_sample(bbox: List[float] = None, city_file: str = "", ignore_urb
                 print(f"[WARN] Error al leer {city_demand_path}: {e}")
 
     return []
-
-
-class PoiStudioRequestHandler(BaseHTTPRequestHandler):
-    protocol_version = "HTTP/1.1"
-
-    def log_message(self, format, *args):
-        # Silenciar logs ruidosos de polling/tile requests
-        pass
-
-    def do_OPTIONS(self):
-        self.send_response(200)
-        self.send_header("Access-Control-Allow-Origin", "*")
-        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization")
-        self.end_headers()
-
-    def do_GET(self):
-        parsed = urlparse(self.path)
-        path = parsed.path
-        query = parse_qs(parsed.query)
-
-        if path in ["/", "/index.html"]:
-            self.serve_html()
-        elif path == "/api/cities":
-            self.serve_json({"cities": get_available_cities()})
-        elif path == "/api/city":
-            city_file = query.get("file", [""])[0]
-            if not city_file:
-                self.serve_error("Parámetro 'file' faltante", 400)
-                return
-            try:
-                data = load_city_data(city_file)
-                self.serve_json(data)
-            except Exception as e:
-                self.serve_error(str(e), 404)
-        elif path == "/api/settlement_suggestions":
-            try:
-                from sb_mexico.toponymy import city_settlement_suggestions
-                city_file = query.get("file", [""])[0]
-                resolved = _resolve_city_path(city_file)
-                self.serve_json(city_settlement_suggestions(resolved))
-            except Exception as error:
-                self.serve_json({"suggestions": [], "error": str(error)})
-
-        elif path == "/api/density":
-            city_file = query.get("file", [""])[0]
-            bbox = None
-            if city_file:
-                try:
-                    cdata = load_city_data(city_file)
-                    bbox = cdata.get("city", {}).get("bbox")
-                except Exception:
-                    pass
-            try:
-                diagnostics = {}
-                points = load_demand_sample(bbox, city_file=city_file, diagnostics=diagnostics)
-                self.serve_json({"points": points, "diagnostics": diagnostics})
-            except ValueError as error:
-                self.serve_error(str(error), 422)
-        else:
-            self.serve_error("Ruta no encontrada", 404)
-
-    def do_POST(self):
-        parsed = urlparse(self.path)
-        path = parsed.path
-
-        if path == "/api/save":
-            try:
-                content_len = int(self.headers.get('Content-Length', 0))
-                post_body = self.rfile.read(content_len)
-                req_data = json.loads(post_body.decode('utf-8'))
-
-                city_file = req_data.get("file")
-                new_pois = req_data.get("pois", [])
-                new_places = req_data.get("places", [])
-                new_affluence_zones = req_data.get("affluence_zones")
-
-                if not city_file:
-                    self.serve_error("Falta el parámetro 'file'", 400)
-                    return
-
-                save_city_data(city_file, new_pois=new_pois, new_places=new_places, new_affluence_zones=new_affluence_zones)
-                resp_payload = {
-                    "status": "ok",
-                    "saved_pois": len(new_pois),
-                    "saved_places": len(new_places)
-                }
-                if new_affluence_zones is not None:
-                    resp_payload["saved_affluence_zones"] = len(new_affluence_zones)
-                self.serve_json(resp_payload)
-            except Exception as e:
-                self.serve_error(str(e), 500)
-        else:
-            self.serve_error("Método POST no permitido", 405)
-
-    def serve_html(self):
-        if not os.path.exists(TEMPLATE_HTML_PATH):
-            self.serve_error("Template HTML no encontrado", 500)
-            return
-
-        with open(TEMPLATE_HTML_PATH, "r", encoding="utf-8") as f:
-            content = f.read()
-
-        body = content.encode("utf-8")
-        self.send_response(200)
-        self.send_header("Content-Type", "text/html; charset=utf-8")
-        self.send_header("Content-Length", str(len(body)))
-        self.send_header("Access-Control-Allow-Origin", "*")
-        self.end_headers()
-        self.wfile.write(body)
-
-    def serve_json(self, data: Any, status: int = 200):
-        try:
-            body = json.dumps(data, ensure_ascii=False, default=str).encode("utf-8")
-        except Exception as e:
-            body = json.dumps({"error": f"JSON serialization error: {e}"}).encode("utf-8")
-            status = 500
-        self.send_response(status)
-        self.send_header("Content-Type", "application/json; charset=utf-8")
-        self.send_header("Content-Length", str(len(body)))
-        self.send_header("Access-Control-Allow-Origin", "*")
-        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization")
-        self.send_header("Cache-Control", "no-cache, no-store, must-revalidate")
-        self.end_headers()
-        self.wfile.write(body)
-
-    def serve_error(self, message: str, status: int = 400):
-        self.serve_json({"error": message}, status=status)
-
-
-def run_server(port: int = 8080, initial_city: str = None, open_browser: bool = True, host: str = "127.0.0.1"):
-    server_address = (host, port)
-    
-    # Manejo automático de puertos ocupados
-    for attempt in range(5):
-        try:
-            httpd = ThreadingHTTPServer(server_address, PoiStudioRequestHandler)
-            break
-        except OSError:
-            port += 1
-            server_address = (host, port)
-    else:
-        print(f"[ERROR] No se pudo vincular el servidor en los puertos 8080-8085.")
-        sys.exit(1)
-
-    url = f"http://{host}:{port}/"
-    if initial_city:
-        url += f"?city={initial_city}"
-
-    print("=" * 60)
-    print(" SUBWAY BUILDER MEXICO v7.2 - POI STUDIO ")
-    print("=" * 60)
-    print(f" Servidor iniciado en: {url}")
-    print(f" Raiz del proyecto:    {ROOT_DIR}")
-    print(" [NOTA] POI Studio se encuentra integrado en el Wizard unificado:")
-    print("        http://127.0.0.1:8080/#step-4")
-    print(" Presiona Ctrl+C para detener el servidor.")
-    print("=" * 60)
-
-    if open_browser:
-        try:
-            webbrowser.open(url)
-        except Exception:
-            pass
-
-    try:
-        httpd.serve_forever()
-    except KeyboardInterrupt:
-        print("\n[INFO] Servidor POI Studio detenido por el usuario.")
-        httpd.server_close()
-
-
-def main():
-    parser = argparse.ArgumentParser(
-        description="POI Studio v7.2 - Visualizador y Editor Interactivo de POIs para Subway Builder México"
-    )
-    parser.add_argument(
-        "--city",
-        default=None,
-        help="Archivo YAML de ciudad inicial a cargar (ej. cities/<ciudad>.yaml)"
-    )
-    parser.add_argument(
-        "--port",
-        type=int,
-        default=8080,
-        help="Puerto HTTP local (default: 8080)"
-    )
-    parser.add_argument(
-        "--host",
-        default="127.0.0.1",
-        help="Host de enlace local (default: 127.0.0.1)"
-    )
-    parser.add_argument(
-        "--no-browser",
-        action="store_true",
-        help="No abrir automáticamente el navegador web al iniciar"
-    )
-
-    args = parser.parse_args()
-    run_server(
-        port=args.port,
-        initial_city=args.city,
-        open_browser=not args.no_browser,
-        host=args.host
-    )
-
-
-if __name__ == "__main__":
-    main()

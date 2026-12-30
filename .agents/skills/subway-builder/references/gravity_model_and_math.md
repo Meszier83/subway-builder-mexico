@@ -1,8 +1,26 @@
-# Demanda gravitatoria: contratos, limites y cohortes
+# Demanda gravitatoria: motor v2, contratos, limites y cohortes
+
+## Motor predeterminado: `sb_mexico/demand_v2/`
+
+Desde la activacion por defecto de `demand.engine: v2`, el flujo principal de
+`build.py` y del Wizard ejecuta `sb_mexico/demand_v2/`. Antes de modificar o
+diagnosticar demanda, consultar:
+
+- [Motor de demanda v2](../../../../docs/demand-v2.md)
+- [Contratos del motor](../../../../docs/demand-engine-contracts.md)
+- [Politica de friccion beta](../../../../docs/demand-beta-policy.md)
+- [Detalle CE en v2](../../../../docs/demand-ce-detail.md)
+- [Cohortes de tamano fijo](../../../../docs/demand-fixed-groups.md)
+- [OD entero y cuotas especiales](../../../../docs/od-integer-allocation.md)
+
+`sb_mexico/gravity.py` conserva utilidades espaciales compartidas (grilla,
+zonas, clustering, sincronizacion) y el motor `legacy` (deprecado).
+
+## Referencia del motor legado (`sb_mexico/gravity.py`)
 
 Inspeccionar `sb_mexico/gravity.py` y `sb_mexico/pipeline.py` antes de modificar
-el modelo. Esta referencia describe el checkout revisado; confirmar las funciones
-vigentes cuando cambie el codigo. La conservacion global no demuestra balance OD.
+cualquier ruta de compatibilidad `legacy`. La conservacion global no demuestra
+balance OD.
 
 ## Malla y presupuesto
 

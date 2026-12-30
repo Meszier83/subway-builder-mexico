@@ -220,23 +220,35 @@ class TestUrbanCoreLOD(unittest.TestCase):
         from tools.wizard import WizardRequestHandler
         import unittest.mock as mock
 
-        handler_compact = WizardRequestHandler.__new__(WizardRequestHandler)
-        handler_compact.serve_json = mock.MagicMock()
-        handler_compact.path = "/api/auto-urban-polygon?file=cities/merida.yaml&reach_km=8"
-        handler_compact.do_GET()
-        res_compact = handler_compact.serve_json.call_args[0][0]
+        synthetic_city = {"city": {"bbox": [-89.9, 20.7, -89.3, 21.2]}}
+        # Núcleo denso cerca de (-89.62, 20.97) + clúster satélite a ~16 km al este/norte
+        synthetic_pts = [
+            {"id": f"core_{i}", "location": [-89.62 + (i % 4) * 0.01, 20.97 + (i // 4) * 0.01], "residents": 1000, "jobs": 500}
+            for i in range(16)
+        ] + [
+            {"id": f"sat_{i}", "location": [-89.47 + (i % 2) * 0.01, 21.05 + (i // 2) * 0.01], "residents": 200, "jobs": 100}
+            for i in range(4)
+        ]
+
+        with mock.patch("tools.poi_studio.load_city_data", return_value=synthetic_city), \
+             mock.patch("tools.poi_studio.load_demand_sample", return_value=synthetic_pts):
+            handler_compact = WizardRequestHandler.__new__(WizardRequestHandler)
+            handler_compact.serve_json = mock.MagicMock()
+            handler_compact.path = "/api/auto-urban-polygon?file=cities/fixture.yaml&reach_km=8"
+            handler_compact.do_GET()
+            res_compact = handler_compact.serve_json.call_args[0][0]
+
+            handler_wide = WizardRequestHandler.__new__(WizardRequestHandler)
+            handler_wide.serve_json = mock.MagicMock()
+            handler_wide.path = "/api/auto-urban-polygon?file=cities/fixture.yaml&reach_km=25"
+            handler_wide.do_GET()
+            res_wide = handler_wide.serve_json.call_args[0][0]
 
         self.assertEqual(res_compact["status"], "ok")
         self.assertIn("polygon", res_compact)
         self.assertIn("center", res_compact)
         self.assertEqual(res_compact["reach_km"], 8.0)
         self.assertGreaterEqual(len(res_compact["polygon"]), 3)
-
-        handler_wide = WizardRequestHandler.__new__(WizardRequestHandler)
-        handler_wide.serve_json = mock.MagicMock()
-        handler_wide.path = "/api/auto-urban-polygon?file=cities/merida.yaml&reach_km=25"
-        handler_wide.do_GET()
-        res_wide = handler_wide.serve_json.call_args[0][0]
 
         self.assertEqual(res_wide["status"], "ok")
         self.assertEqual(res_wide["reach_km"], 25.0)

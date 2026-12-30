@@ -2103,10 +2103,9 @@ def run_pipeline_task(config_file: str, skip_map: bool = False, labels_only: boo
         except Exception:
             pass
 
-        if not effective_data_dir or not os.path.exists(effective_data_dir):
+        if not effective_data_dir:
             city_base = os.path.splitext(os.path.basename(config_file))[0].lower()
-            cand = os.path.join(DATA_DIR, city_base)
-            effective_data_dir = cand if os.path.exists(cand) else DATA_DIR
+            effective_data_dir = os.path.join(DATA_DIR, city_base)
 
         old_stdout = sys.stdout
         sys.stdout = LogCaptureStream(old_stdout)

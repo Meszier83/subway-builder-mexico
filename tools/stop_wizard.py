@@ -5,11 +5,10 @@ tools/stop_wizard.py
 Terminador integral de procesos de Subway Builder México.
 Detiene y termina de manera garantizada:
   1. Servidores HTTP del Wizard (tools/wizard.py)
-  2. Procesos de POI Studio (tools/poi_studio.py)
-  3. Procesos del compilador de demanda y cartografía (build.py)
-  4. Cualquier proceso que mantenga bloqueados los puertos 8080, 5050 o 5000 (OSRM)
-  5. Contenedores Docker efímeros de OSRM en WSL 2 o nativos (sb_osrm_*)
-  6. Subprocesos huérfanos de cartografía en WSL (osmium, tippecanoe, planetiler, osrm-routed)
+  2. Procesos del compilador de demanda y cartografía (build.py)
+  3. Cualquier proceso que mantenga bloqueados los puertos 8080, 5050 o 5000 (OSRM)
+  4. Contenedores Docker efímeros de OSRM en WSL 2 o nativos (sb_osrm_*)
+  5. Subprocesos huérfanos de cartografía en WSL (osmium, tippecanoe, planetiler, osrm-routed)
 
 Uso:
   python tools/stop_wizard.py
@@ -47,9 +46,6 @@ TARGET_PATTERNS = [
     "tools/wizard.py",
     "tools\\wizard.py",
     "tools.wizard",
-    "tools/poi_studio.py",
-    "tools\\poi_studio.py",
-    "tools.poi_studio",
     "sb_mexico/build.py",
     "sb_mexico\\build.py",
     "sb_mexico.build",
@@ -389,7 +385,7 @@ def main():
         "--all",
         action="store_true",
         default=True,
-        help="Terminar todos los procesos de wizard, poi_studio, build y OSRM (activo por defecto)"
+        help="Terminar todos los procesos de wizard, build y OSRM (activo por defecto)"
     )
     parser.add_argument(
         "--shutdown-wsl",

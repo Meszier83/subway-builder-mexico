@@ -138,8 +138,8 @@ revisada; no deben reaparecer automáticamente al repetir la investigación:
 La diferencia documenta la revisión del mapa; no establece un nuevo criterio
 general de exclusión ni atribuye un motivo que no quedó registrado.
 
-La [investigación y propuesta inicial](../reports/college-poi-ai-pilot/TORN/demand-review/README.md)
-y la [verificación de su aplicación](../reports/college-poi-ai-pilot/TORN/demand-review/wizard-application-20261031T223519Z/verification.json)
+La investigación y propuesta inicial (`reports/college-poi-ai-pilot/TORN/demand-review/README.md`, artefacto local)
+y la verificación de su aplicación (`reports/college-poi-ai-pilot/TORN/demand-review/wizard-application-20261031T223519Z/verification.json`, artefacto local)
 son evidencia local bajo `reports/`, que no se versiona. Este resumen conserva el
 procedimiento y las decisiones en la documentación del repositorio. No se afirma
 una nueva compilación o validación dentro del juego.

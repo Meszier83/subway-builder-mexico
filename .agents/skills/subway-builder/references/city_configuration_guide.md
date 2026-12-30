@@ -1,9 +1,12 @@
 # Diccionario de Parametros YAML y Guia de Diseno de Ciudades
 
-Esta guia muestra propiedades frecuentes de `cities/<ciudad>.yaml`, no un esquema
-exhaustivo ni una prueba de compatibilidad del juego. Confirmar consumo y defaults
-en `sb_mexico/pipeline.py`, `sb_mexico/gravity.py` y las herramientas afectadas.
-Los valores de ejemplo no son una calibracion oficial para otra ciudad.
+Esta guia muestra propiedades vigentes de `cities/<ciudad>.yaml`, no un esquema
+exhaustivo ni una prueba de compatibilidad del juego. Para el comportamiento
+actual del motor predeterminado `v2` y del Wizard, consultar primero
+[Demanda y Wizard](../../../../docs/demand-wizard.md) y [Motor v2](../../../../docs/demand-v2.md).
+Confirmar consumo y defaults en `sb_mexico/config_defaults.py`, `sb_mexico/demand_v2/`
+y `sb_mexico/pipeline.py`. Los valores de ejemplo no son una calibracion oficial
+para otra ciudad.
 
 `city.code`, `city.name`, `city.description` y `city.bbox` son necesarios para las
 operaciones revisadas del pipeline. Los campos numericos deben ser finitos y las
@@ -45,33 +48,41 @@ city:
 
 ---
 
-## 2. Seccion `macroeconomics` (Calibracion Censal y Gravitatoria)
+## 2. Secciones `demand` y `macroeconomics` (Motor v2 y EIC 2025)
 
 ```yaml
+demand:
+  engine: "v2"                        # Motor predeterminado (legacy esta deprecado)
+  target_year: 2025                   # Ano de referencia observada EIC/CPV (2020 o 2025)
+  boundary_policy: "closed"
+  beta_selection: "reference"         # reference (0.120 por defecto) o automatic
+  cohort_count: null
+
 macroeconomics:
-  tasa_pea: 0.665                     # Tasa de participacion laboral sobre pob 15+ (ENOE estatal)
-  til_1_state: 0.450                  # Tasa de informalidad laboral estatal (ENOE)
-  sample_threshold: 500               # Muestra formal minima para calibrar asimetricamente un municipio
-  default_growth_factor: 1.05         # Factor de proyeccion base si no hay dato CONAPO (1.00 = Censo 2020 puro)
-  gravity_beta: 0.12                  # Coeficiente de friccion espacial por distancia (0.10 a 0.14)
+  residential_employment: "census_employed" # Ocupados censales (predeterminado en v2)
+  workplace_employment: "auto"              # Seleccion automatica CE/SAIC o DENUE acotado
+  projection_year: 2025                     # Fijado en 2025 cuando se usa eic2025
+  demographic_reference:
+    mode: "eic2025"
+    indicators: "data/mi_ciudad/conjunto_datos_eic2025_105.csv"
+    persons:
+      - "data/mi_ciudad/personas09.csv"
   max_distance_km: 55.0               # Radio maximo en km para viajes metropolitanos regulares
   min_pop_size: 25                    # Preferencia de consolidacion; pueden quedar restos menores
-  target_pop_size: 180                # Objetivo local; no garantiza FPS
+  target_pop_size: 150                # Objetivo local; no garantiza FPS
   max_pop_size: 200                   # Techo configurado del proyecto; verificar version del juego
-  furness_iterations: 15              # Ciclos maximos de balanceo bidireccional IPFP
-  furness_tol: 0.02                   # Parametro local; medir residuos finales antes de afirmar balance
-
-  # Ejemplos de factores por clave municipal (EEMMM); documentar fuente y ano:
-  growth_factors:
-    "23005": 1.07                     # Benito Juarez (Cancun): +7%
-    "23008": 1.15                     # Solidaridad (Playa del Carmen): +15%
-    "23003": 1.05                     # Isla Mujeres: +5%
-
-  # Modulo experimental opcional (desactivado por defecto en el proyecto):
-  modal_experiment:
-    enabled: false
-    preset: "canonical"               # canonical (40 km/h, auto 1.0), moderate_traffic, cdmx_peak
+  sample_threshold: 500
+  furness_iterations: 15
+  furness_tol: 0.02
 ```
+
+### Parametros de compatibilidad / legado (`demand.engine: legacy`)
+
+El motor legado sigue aceptando los siguientes campos por compatibilidad con proyectos
+antiguos, aunque no forman parte del flujo predeterminado en el Wizard:
+- `tasa_pea`, `til_1_state`: tasas ENOE para derivar PEA e informalidad en `legacy`.
+- `default_growth_factor`, `growth_factors`: factores municipales CONAPO cuando no se usa EIC 2025.
+- `modal_experiment`: experimento modal legado (retirado de la UI del Wizard).
 
 ---
 
@@ -81,6 +92,8 @@ macroeconomics:
 routing:
   include_driving_path: false         # false por defecto; medir bytes/memoria cuando se habilite
                                       # true: incluye traza vectorial GeoJSON para SIG o visores externos
+  driving_speed_multiplier: 1.0       # Rango [0.25, 2.5]; aplicado post-OSRM sobre drivingSeconds
+                                      # sin invalidar cache OSRM (solo compatible con demand.engine: v2)
 ```
 
 ---

@@ -5,15 +5,14 @@
 
 [![Release](https://img.shields.io/badge/Release-v7.2.0-blue.svg?style=flat-square)](https://github.com/Meszier83/subway-builder-mexico)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB.svg?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
-[![Engine](https://img.shields.io/badge/Engine-Furness%20IPFP%20%7C%20OSRM-purple.svg?style=flat-square)](METHODOLOGY.md)
+[![Engine](https://img.shields.io/badge/Engine-demand__v2%20%7C%20OSRM-purple.svg?style=flat-square)](docs/demand-v2.md)
 [![UI Theme](https://img.shields.io/badge/UI-Metro%20CDMX%20%2F%20Lance%20Wyman-E53935.svg?style=flat-square)](tools/wizard.py)
 [![Standards](https://img.shields.io/badge/Standards-S--Tier%20Strict-059669.svg?style=flat-square)](.agents/rules/subway_builder_standards.md)
-[![Tests](https://img.shields.io/badge/Tests-538%20Passed%20%7C%201%20Skipped-10B981.svg?style=flat-square)](tests/)
 [![License](https://img.shields.io/badge/License-MIT-green.svg?style=flat-square)](LICENSE)
 
-**Pipeline integral, declarativo y matematicamente riguroso para transformar microdatos abiertos del INEGI (CPV 2020, DENUE, CE 2024, ENOE) y CONAPO en mapas metropolitanos de alta fidelidad, perfectamente compatibles con Subway Builder y Subway Builder Modded.**
+**Pipeline integral y declarativo para transformar microdatos abiertos del INEGI (EIC 2025, CPV 2020, Marco Geoestadistico, DENUE, CE/SAIC) y OpenStreetMap en mapas metropolitanos compatibles con Subway Builder y Subway Builder Modded.**
 
-[Notas v7.2.0](docs/release-preparation.md) | [Inicio Rapido](#inicio-rapido-quickstart) | [Innovaciones v7.1](#innovaciones-arquitectonicas-v71) | [Wizard Studio](#asistente-visual-integral-wizard-studio) | [Documentacion](#documentacion-oficial-y-fundamentos)
+[Demanda y Wizard](docs/demand-wizard.md) | [Motor v2](docs/demand-v2.md) | [Notas v7.2.0](docs/release-preparation.md) | [Inicio Rapido](#inicio-rapido-quickstart) | [Map Analyzer](docs/map-analyzer.md) | [Documentacion](#documentacion-oficial-y-fundamentos)
 
 </div>
 
@@ -153,17 +152,14 @@ wizard.bat
 
 ```text
 [1. Proyectos & Delimitacion] Gestion aislada, BBOX interactivo con tiradores, encuadre 16:9 de camara, Nucleo Urbano LOD y Zonas Aisladas.
-[2. Fuentes de Datos]         Carga y validacion automatica de microdatos censales INEGI (CPV, DENUE, CE, ENOE) y OSM PBF.
-[3. Calibracion & CONAPO]     Auditoria municipal CONAPO transparente, tasas ENOE, Furness IPFP y Laboratorio Modal experimental.
-[4. POI Studio Geoespacial]   Editor unificado con 5 pestanas: POIs, Editor con absorcion DENUE, Colonias/Toponimia, Zonas de Afluencia y Exclusiones.
+[2. Fuentes de Datos]         Descarga y validacion de EIC 2025, CPV/Marco 2020, DENUE, SAIC/CE y OSM PBF.
+[3. Demanda v2 / EIC 2025]    Motor demand.engine: v2, manzanas oficiales, ocupados censales, empleo auto CE/DENUE y sensibilidad beta.
+[4. POIs y Trafico]           Editor unificado de POIs, colonias/toponimia, afluencia, exclusiones y calibracion vial (driving_speed_multiplier).
 [5. Compilacion & Logs]       Compilacion cartografica 3D en WSL 2, ruteo OSRM, opcion 'Solo parques urbanos' y streaming SSE en vivo.
-[6. Visor & Exportacion]      Inspeccion interactiva WebGL de densidades/cohortes y descarga directa del paquete ZIP empaquetado.
+[6. Visor & Exportacion]      Inspeccion interactiva de densidades/cohortes, calibracion vial efectiva y descarga del paquete ZIP.
 ```
 
-Si prefieres editar POIs de forma standalone en mapa satelital:
-```bash
-python tools/poi_studio.py --city cities/cancun_riviera_maya.yaml
-```
+El editor de POIs vive integrado dentro del **Paso 4 del Wizard** (`tools/poi_studio.py` permanece unicamente como modulo helper interno de persistencia YAML y muestras de densidad). Para explorar un mapa ya generado sin modificarlo, abre `map_analyzer.bat` o ejecuta `python tools/map_analyzer.py`.
 
 Para preparar universidades de un mapa nuevo, consulta
 [POIs universitarios: investigación con IA y revisión en el Wizard](docs/college-pois.md).
@@ -263,64 +259,69 @@ El compilador genera de forma estanca el paquete listo para importar en:
 ## Estructura del Repositorio
 
 ```text
-cities/                  # Archivos de configuracion por metropoli (.yaml)
-|-- _template.yaml       # Plantilla maestra documentada v7.1
-|-- cancun_riviera_maya.yaml # Configuracion de Cancun / Riviera Maya (CUR)
-|-- ciudad_de_mexico.yaml# Configuracion de la CDMX y Valle de Mexico (CDMX)
-|-- merida.yaml          # Configuracion de Merida / Yucatan (MID)
-\-- saltillo.yaml        # Configuracion de Saltillo / Coahuila (SAL)
-releases/                # Manifiestos oficiales de publicacion y actualizaciones
-\-- cur-update.json      # Manifiesto v1.0.0 de Cancun / Riviera Maya
-sb_mexico/               # Nucleo algoritmico del motor
-|-- inegi.py             # Ingesta, jerarquia censal MGM, multi-archivo y CONAPO
-|-- gravity.py           # Furness IPFP, dos capas, affluence zones, snapping y modal lab
-|-- osrm.py              # Microservicio OSRM (car.lua), supervisor WSL 2 y fallback Colin
-|-- special_demand.py    # Validacion y exportacion de demanda especial (Taxonomia canonica)
-|-- toponymy.py          # Extractor toponimico para OSM XML/PBF
-|-- cartography.py       # Wrapper de depot.maps.MapGen y puente WSL 2
-|-- cartography_runner.py# Runner de compilacion cartografica nativa en Linux / WSL 2
-|-- pipeline.py          # Orquestador del flujo completo, validaciones y ZIP
-\-- schemas/             # Esquemas JSON oficiales de validacion de demanda especial
-tests/                   # Suite formal de pruebas unitarias (162 tests)
-tools/                   # Herramientas de visualizacion y diseno interactivo
-|-- wizard.py            # Servidor web del asistente integral (con POI Studio en Paso 4)
-|-- poi_studio.py        # Editor visual standalone de POIs y calibrador satelital
-|-- preview_toponymy.py  # Visor geoespacial de capas toponimicas
-|-- patch_depot_wsl.py   # Suite de 8 parches cartograficos (Campus Wins, RAM, LOD, etiquetas, parques)
-\-- demo_preview.py      # Generador rapido de vistas previas
-build.py                 # CLI de ejecucion principal
-wizard.bat               # Lanzador directo de Wizard en Windows
-visualize.py             # Visor HTML interactivo de demanda
-DATA_SOURCES.md          # Guia oficial de descarga y organizacion de datos
-METHODOLOGY.md           # Libro blanco, algoritmo de Furness y formulacion matematica v7.1
-MANUAL_MAESTRO_v7.1.md   # Manual maestro de referencia tecnica y diccionario YAML
-requirements.txt         # Dependencias de Python
+cities/                      # Plantilla maestra (_template.yaml) y ciudades locales (gitignored)
+releases/                    # Manifiestos de publicacion y actualizaciones
+\-- cur-update.json          # Manifiesto de actualizacion de Cancun / Riviera Maya
+sb_mexico/                   # Nucleo del motor
+|-- demand_v2/               # Motor predeterminado de demanda v2 (EIC 2025, balance, cohortes)
+|-- schemas/                 # Esquemas JSON de validacion de demanda especial
+|-- inegi.py                 # Ingesta censal, DENUE, Marco Geoestadistico y CONAPO (compatibilidad)
+|-- demographic_reference.py # Lector y conciliacion de referencia EIC 2025
+|-- gravity.py               # Utilidades espaciales compartidas y motor legado (deprecado)
+|-- od_allocation.py         # Asignacion entera O/D (balanced_integer_v1)
+|-- osrm.py                  # Microservicio OSRM (car.lua) en WSL 2 y respaldo local
+|-- special_demand.py        # Validacion y exportacion de POIs especiales
+|-- toponymy*.py             # Extraccion, homogeneizacion y ubicacion toponimica
+|-- building_*.py            # Indice de memoria y pipeline de edificios 3D
+|-- cartography*.py          # Wrapper depot.maps.MapGen y runner WSL 2
+|-- build_delivery.py        # Aislamiento y validacion de paquetes del Wizard
+|-- thumbnail.py             # Generacion de thumbnail.svg para el paquete
+\-- pipeline.py              # Orquestador del flujo completo y empaquetado ZIP
+tools/                       # Herramientas vigentes
+|-- wizard.py                # Servidor web del Wizard Studio (6 pasos + POI Studio en Paso 4)
+|-- stop_wizard.py           # Apagado limpio de procesos del Wizard, build y OSRM
+|-- poi_studio.py            # Modulo helper interno de persistencia YAML y muestras de densidad
+|-- map_analyzer.py          # Visor local independiente de ZIP / demand_data.json
+|-- patch_depot_wsl.py       # Parches cartograficos aplicados en WSL 2 sobre depot.maps
+|-- check_building_index.py  # Diagnostico del indice de memoria de edificios 3D
+|-- compare_demand_v2.py     # Comparativa de soporte para demand_v2
+|-- build_wizard_assets.cjs  # Compilador de assets frontend (tools/wizard-assets/)
+|-- static/                  # Assets estaticos de Wizard y Map Analyzer
+\-- templates/               # Templates HTML de Wizard y Map Analyzer
+docs/                        # Guias vigentes y contratos tecnicos
+tests/                       # Suite automatizada de pruebas Python y Node (.cjs)
+build.py                     # CLI de ejecucion principal
+wizard.bat                   # Lanzador directo del Wizard en Windows
+stop_wizard.bat              # Terminador de procesos en Windows
+map_analyzer.bat             # Lanzador directo de Map Analyzer en Windows
+DATA_SOURCES.md              # Guia oficial de descarga y organizacion de datos
+METHODOLOGY.md               # Fundamentos metodologicos y contratos de demanda
+requirements.txt             # Dependencias de Python
 ```
 
 ---
 
 ## Documentacion Oficial y Fundamentos
 
-* [**Guia de Fuentes de Datos (DATA_SOURCES.md)**](DATA_SOURCES.md): Pasos para descargar y estructurar datasets de cualquier entidad federativa en minutos.
-* [**Libro Blanco y Fundamentos Matematicos (METHODOLOGY.md)**](METHODOLOGY.md): Formulacion matematica completa de Furness IPFP, Zonas de Alta Afluencia, ruteo OSRM, dimensionamiento de cohortes y fisica de trafico.
-* [**Manual Maestro v7.1 (MANUAL_MAESTRO_v7.1.md)**](MANUAL_MAESTRO_v7.1.md): Guia de referencia paso a paso y diccionario exhaustivo de parametros de configuracion YAML.
-* [**Estandares de Calidad S-Tier (.agents/rules/subway_builder_standards.md)**](.agents/rules/subway_builder_standards.md): Las reglas maestras de rigor algoritmico, inmunidad de codificacion UTF-8 y arquitectura de microservicios.
+* [**Demanda y Wizard (docs/demand-wizard.md)**](docs/demand-wizard.md): Referencia vigente del flujo en Wizard, `demand.engine: v2`, EIC 2025 y `routing.driving_speed_multiplier`.
+* [**Motor de Demanda v2 (docs/demand-v2.md)**](docs/demand-v2.md): Arquitectura y contratos del motor predeterminado.
+* [**Map Analyzer (docs/map-analyzer.md)**](docs/map-analyzer.md): Uso del visor independiente para inspeccionar mapas generados.
+* [**POIs Universitarios (docs/college-pois.md)**](docs/college-pois.md): Guia de investigacion con IA y revision en el Wizard.
+* [**Guia de Fuentes de Datos (DATA_SOURCES.md)**](DATA_SOURCES.md): Pasos para descargar y estructurar datasets de cualquier entidad federativa.
+* [**Fundamentos Metodologicos (METHODOLOGY.md)**](METHODOLOGY.md): Referencia de contratos de demanda, asignacion entera y verificacion.
+* [**Estandares del Repositorio (.agents/rules/subway_builder_standards.md)**](.agents/rules/subway_builder_standards.md): Reglas tecnicas, codificacion UTF-8 sin BOM y arquitectura en WSL 2.
 
 ---
 
 ## Garantia de Calidad y Pruebas Unitarias
 
-El proyecto cuenta con una suite rigurosa de **162 pruebas unitarias automatizadas** que validan:
-* Conservacion estricta de masa ($\Delta = 0$) y limites de cohortes (`min_pop_size`, `target_pop_size`, `max_pop_size`).
-* Balanceo bidireccional de Furness / IPFP y pisos de retencion local.
-* Modulacion y regla *MAX Priority* en Zonas de Alta Afluencia (`affluence_zones`).
-* Supresion total en Zonas de Exclusion (`exclusion_zones`) preservando 100% la cartografia 3D.
-* Zonificacion concentrica y Nucleo Urbano LOD (`urban_core_polygon`) con filtrado de parques (`urban_parks_only`).
-* Ruteo OSRM con perfil `car.lua`, huella criptografica SHA-256, cortafuegos de snapping (1500m), renovacion Keep-Alive y fallback canonico de Colin.
-* Desacoplamiento de `drivingPath` para total inmunidad contra el limite de 512 MB de V8 en Electron.
-* Regla cartografica canonica *Campus Wins*, etiquetado dual y parches de RAM en WSL 2.
-* Encuadre de camara inicial 16:9 y persistencia exhaustiva del Wizard Studio.
-* Inmunidad absoluta contra falsos positivos de codificacion UTF-8 sin BOM (`tests/test_encoding.py`).
+El proyecto cuenta con pruebas unitarias automatizadas en Python y pruebas de interfaz en Node (`.cjs`) que validan:
+* Conservacion de masa, marginales enteras, soporte permitido y cuotas de POIs especiales.
+* Motor `demand_v2`, referencia EIC 2025, detalle CE y sensibilidad beta.
+* Supresion en Zonas de Exclusion (`exclusion_zones`) preservando cartografia 3D y Nucleo Urbano LOD (`urban_core_polygon`).
+* Ruteo OSRM con perfil `car.lua`, calibracion post-OSRM (`routing.driving_speed_multiplier`) y fallback local.
+* Integridad de paquetes ZIP, persistencia YAML y aislamiento estricto por proyecto.
+* Inmunidad contra mojibake y BOM en UTF-8 (`tests/test_encoding.py`).
 
 Para ejecutar la suite de pruebas:
 ```bash

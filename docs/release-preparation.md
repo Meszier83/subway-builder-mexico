@@ -39,8 +39,8 @@ and GeoPandas 1.1.4. This run did not compile fresh city cartography in WSL.
 ## Release limits
 
 Demand V2 remains opt-in. No city migration is included. Its observed model
-quality and remaining limits are documented in [the current roadmap](demand-playable-roadmap.md)
-and [candidate acceptance history](demand-v2-acceptance.md).
+quality and remaining limits are preserved in Git history (`docs/demand-playable-roadmap.md`
+and `docs/demand-v2-acceptance.md`).
 
 Import, simulation, save and reload in the target game version remain pending.
 Code and package checks do not establish in-game playability. A published map
