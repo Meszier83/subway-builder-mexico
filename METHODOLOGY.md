@@ -130,4 +130,3 @@ Estos resultados corresponden a builds locales verificados. Actualizar el códig
 del pipeline no sustituye automáticamente un paquete publicado en el registry.
 
 La implementación y contrato detallados están en [docs/od-integer-allocation.md](docs/od-integer-allocation.md).
-Los reportes reproducibles locales están en `reports/od-marginals-correction/`.

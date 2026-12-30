@@ -34,53 +34,45 @@ En Mexico no existe un repositorio publico universal de matrices origen-destino 
 
 ---
 
-## Comparativa: Modelado Convencional vs. Subway Builder Mexico v7.1
+## Comparativa: Modelado Convencional vs. Subway Builder Mexico
 
-| Dimension | Modelado Tradicional / Heuristico | Subway Builder Mexico v7.1 |
+| Dimension | Modelado Tradicional / Heuristico | Subway Builder Mexico (`demand_v2`) |
 | :--- | :--- | :--- |
-| **Conservacion de Masa** | Inflacion artificial de pasajeros; duplicacion arbitraria en hubs. | **Conservacion estricta invariante:** $\sum \text{Pops} \equiv \sum \text{PEA}$ ($\Delta = 0$ personas). |
-| **Distribucion de Empleo** | Asignacion uniconstrenida (satura comercios pequenos, vacia parques industriales). | **Furness / IPFP Doblemente Acotado:** Satisface la PEA residencial y la capacidad laboral real del destino. |
-| **Generadores Especiales** | Burbujas infladas de poblacion ficticia. | **Modelo en Dos Capas con Deduccion:** Cuota exacta (AFAC/SEP/ANUIES) y deduccion estricta ($\text{PEA}_i^{\text{rem}}$). |
-| **Ruteo y Tiempos Viales** | Distancia euclidiana recta (autos cruzando oceanos y lagunas). | **OSRM Canonico (`car.lua`) en WSL 2:** Kilometros de pavimento real, tiempos a ~40 km/h y desacoplamiento seguro de `drivingPath` (V8 Safe). |
+| **Conservacion de Masa** | Inflacion artificial de pasajeros; duplicacion arbitraria en hubs. | **Conservacion estricta invariante:** marginales enteras verificadas y cero auto-viajes. |
+| **Distribucion de Empleo** | Asignacion uniconstrenida (satura comercios pequenos, vacia parques industriales). | **Motor `demand_v2` + `balanced_integer_v1`:** Balanceo O/D con detalle CE/SAIC y DENUE acotado. |
+| **Generadores Especiales** | Burbujas infladas de poblacion ficticia. | **POIs Especiales con Deduccion:** Cuotas verificadas (`AIR_`, `UNI_`, `SPO_`, `MED_`) sin duplicar demanda regular. |
+| **Ruteo y Tiempos Viales** | Distancia euclidiana recta (autos cruzando oceanos y lagunas). | **OSRM Canonico (`car.lua`) en WSL 2:** Pavimento real a flujo libre, calibracion opcional post-OSRM (`driving_speed_multiplier`) y `drivingPath` apagado por defecto (V8 Safe). |
 | **Corredores Economicos** | Un solo mega-POI que arruina el corredor y colapsa una sola estacion. | **Zonas de Alta Afluencia (`affluence_zones`):** Modulacion de atraccion territorial y bono de alcance metropolitano. |
 | **Zonas de Exclusion** | Demanda y viajes asignados en lagunas, manglares y reservas naturales. | **Zonas de Exclusion (`exclusion_zones`):** Cero demanda ni viajes en zonas no habitables preservando 100% la red vial y mapas 3D. |
 | **Zonificacion y LOD 3D** | Edificios 3D y calles menores en todo el BBOX (cuelgues de GPU y OOM). | **Nucleo Urbano LOD (`urban_core_polygon`):** Edificios 3D y vias locales acotados a la mancha urbana; horizontes continuos en todo el BBOX. |
 | **Filtrado de Parques** | Selvas, sierras y macro-reservas rurales como areas verdes saturadas. | **Filtrado Urbano (`urban_parks_only`):** Suprime macro-reservas rurales manteniendo plazas, parques y camellones urbanos. |
-| **Georreferenciacion Censal** | Imputacion del centro de BBOX (crea megapuntos en lagos, sierras o manglares). | **Cascada Cuadruple:** MGM $\to$ DENUE Manzana $\to$ MGM AGEB $\to$ DENUE AGEB y `dropna()` estricto. |
-| **Sincronizacion Temporal** | Desfase temporal (Censo 2020 vs. DENUE/CE contemporaneos). | **Proyecciones CONAPO 2020–2053:** Proyeccion intercensal transparente por municipio (`growth_factors`). |
-| **Experiencia de Usuario** | Comandos dispersos en consola. | **Wizard Studio 6 Pasos:** Estetica Metro CDMX (Lance Wyman), POI Studio integrado, encuadre 16:9 y streaming SSE en vivo. |
+| **Georreferenciacion Censal** | Imputacion del centro de BBOX (crea megapuntos en lagos, sierras o manglares). | **Manzanas Oficiales (Marco Geoestadistico 2020):** Geometria oficial por localidad con respaldo y cobertura documentados. |
+| **Referencia Demografica** | Desfase temporal (Censo 2020 vs. empleo contemporaneo). | **EIC 2025 (predeterminado en `v2`):** Controles municipales de poblacion, ocupados y viajeros distribuidos sobre CPV 2020. |
+| **Experiencia de Usuario** | Comandos dispersos en consola. | **Wizard Studio 6 Pasos + Map Analyzer:** Estetica Metro CDMX (Lance Wyman), POI Studio integrado, encuadre 16:9 y streaming SSE en vivo. |
 
 ---
 
-## Innovaciones Arquitectonicas v7.1
+## Arquitectura del Flujo de Datos
 
 ```text
-                                  [FLUJO DE DATOS INTEGRAL v7.1]
+                                 [FLUJO DE DATOS INTEGRAL (demand_v2)]
                                   
-  INEGI CPV 2020 (Manzanas) -----> [Georreferenciacion Cascada MGM/DENUE] --+
-  INEGI DENUE (Establecimientos) -> [Calibracion Asimetrica CE 2024 (H001A)]-+-> [Malla Espacial de Demanda]
-  CONAPO Proyecciones 2026 ------> [Sincronizacion Demografica Intercensal]-+           |
-                                                                                        v
+  INEGI EIC 2025 (Indicadores + Personas) -> [Controles municipales de ocupados y viajeros] -+
+  INEGI CPV 2020 + Marco Geoestadistico ---> [Distribucion espacial en manzanas oficiales] --+-> [Malla Espacial]
+  INEGI DENUE + CE/SAIC (auto) ------------> [Atraccion laboral acotada / detalle SCIAN] ----+          |
+                                                                                                        v
                                   +-----------------------------------------------------+
-                                  | CAPA 1: Hubs Especiales (AIR_, UNI_, SPO_, MED_)   |
-                                  | Cuotas exactas AFAC/SEP + Deduccion estricta PEA    |
-                                  +-----------------------------------------------------+
-                                                            |
-                                                            v
-                                  +-----------------------------------------------------+
-                                  | CAPA 2: Empleo Regular (Furness / IPFP Bidireccional)|
-                                  | Zonas de Alta Afluencia (affluence_zones)           |
-                                  | Zonas de Exclusion (exclusion_zones - cero demanda) |
-                                  | Zonas Aisladas Estancas (isolated_zones)            |
+                                  | MOTOR demand_v2 + balanced_integer_v1               |
+                                  | POIs Especiales (AIR_, UNI_, SPO_, MED_) + Regular  |
+                                  | affluence_zones, exclusion_zones, isolated_zones    |
                                   +-----------------------------------------------------+
                                                             |
                                                             v
                                   +-----------------------------------------------------+
-                                  | FISICA VIAL: Ruteo Canonico OSRM (car.lua) en WSL 2 |
-                                  | drivingSeconds y drivingDistance a flujo libre      |
-                                  | Huella SHA-256, cortafuegos de snapping (1500m)     |
-                                  | drivingPath opcional (V8 Safe, off por defecto)     |
-                                  | Fallback canonico de Colin (circuidad tau=1.3)     |
+                                  | FISICA VIAL: OSRM (car.lua) en WSL 2                |
+                                  | Flujo libre + calibracion post-OSRM opcional        |
+                                  | Huella SHA-256, snapping <= 1500m, V8 Safe          |
+                                  | Fallback canonico local (circuidad tau=1.3)         |
                                   +-----------------------------------------------------+
                                                             |
                                                             v
@@ -93,7 +85,7 @@ En Mexico no existe un repositorio publico universal de matrices origen-destino 
                                                             v
                                   +-----------------------------------------------------+
                                   | EMPAQUETADO FINAL (dist/<ciudad>/<CODIGO>.zip)      |
-                                  | Listo para Kronifer's Map Manager / Railyard        |
+                                  | Incluye thumbnail.svg; listo para Railyard          |
                                   +-----------------------------------------------------+
 ```
 
@@ -134,8 +126,8 @@ Tratamiento matematicamente estanco para conurbaciones costeras con islas habita
 * **Campus Wins:** Disyuntividad geometrica estricta que sustrae la mascara de campus universitarios (`college_mask`) sobre poligonos comerciales superpuestos y aplica etiquetado dual `type: 'college', kind: 'college'`.
 * **Resiliencia de Edificios 3D:** Simplificacion nativa en GeoPandas sin dependencia externa de Mapshaper Node.js, salvaguarda de memoria RAM (`patch_ram_safety`), aceleracion de calculo oceanico con 100% de nucleos CPU y supresion de etiquetas de lugares fuera del nucleo (`patch_urban_core_labels`).
 
-### 10. Laboratorio Experimental de Competitividad Modal (`modal_experiment`)
-Modulo opcional para simular escenarios de congestion vial severa o alta dependencia de transporte colectivo lento de superficie mediante la formulacion de Impedancia Alternativa Ponderada. Desactivado por defecto (`enabled: false`) para mantener la pureza canonica del juego.
+### 10. Calibracion Vial Post-OSRM (`routing.driving_speed_multiplier`)
+Permite ajustar el trafico vehicular por ciudad en `demand.engine: v2` desde el Paso 4 del Wizard o el YAML (`0.25–2.50`, default `1.0`), escalando `drivingSeconds` despues del ruteo OSRM sin alterar distancias ni invalidar la cache de rutas.
 
 ---
 
@@ -185,19 +177,20 @@ Organiza las fuentes abiertas del INEGI y OSM conforme al principio de aislamien
 ```text
 data/                                # Datasets de alcance nacional
 |-- mexico-latest.osm.pbf            # Extracto OSM nacional PBF (Geofabrik)
-|-- proyecciones_conapo_2020_2053.csv# Proyecciones demograficas municipales CONAPO
-\-- cancun_riviera_maya/             # Microdatos especificos de la metropoli
-    |-- RESAGEBURB_23CSV20.csv       # Censo CPV 2020 a nivel manzana (o subcarpeta conjunto_de_datos)
-    |-- denue_inegi_23_.csv          # DENUE estatal
-    |-- SAIC_Exporta_23.csv          # Censos Economicos 2024 (H001A municipal)
-    \-- ENOE_2026_Entidad_23.csv     # Indicadores estrategicos ENOE
+\-- mi_ciudad/                       # Microdatos especificos de la metropoli (descargables desde el Wizard)
+    |-- conjunto_datos_eic2025_105.csv # Indicadores EIC 2025
+    |-- personasXX.csv               # Microdatos de personas EIC 2025 por entidad
+    |-- conjunto_de_datos_ageb_urbana_XX_cpv2020.csv # Censo CPV 2020 por manzana
+    |-- marco_2020_XX/               # Marco Geoestadistico 2020 (manzanas/AGEB)
+    |-- denue_inegi_XX_.csv          # DENUE estatal
+    \-- SAIC_XX_2023_*.csv           # Censos Economicos / SAIC (opcional)
 ```
 
-> Consulta la [Guia de Fuentes de Datos (DATA_SOURCES.md)](DATA_SOURCES.md) para enlaces directos de descarga gratuita de cualquier estado en 3 minutos.
+> Consulta la [Guia de Fuentes de Datos (DATA_SOURCES.md)](DATA_SOURCES.md) para enlaces directos o usa **Preparar descargas automáticas** en el Paso 2 del Wizard.
 
 ### 3. Disenar la Ciudad en YAML
 
-Crea o edita el archivo declarativo en `cities/<ciudad>.yaml` basandote en [`cities/_template.yaml`](cities/_template.yaml) (ejemplo [`cities/cancun_riviera_maya.yaml`](cities/cancun_riviera_maya.yaml)):
+Crea o edita el archivo declarativo en `cities/<ciudad>.yaml` basandote en [`cities/_template.yaml`](cities/_template.yaml):
 
 ```yaml
 city:
@@ -205,21 +198,28 @@ city:
   name: "Cancun / Riviera Maya"
   description: "Zona Metropolitana de Cancun y Riviera Maya"
   bbox: [-87.6338, 20.1311, -85.6659, 21.8564]
+  residential_placement: "official_blocks"
   grid_size: 0.0018
   include_ocean: true
   urban_parks_only: true
   initial_zoom: 11.0
 
+demand:
+  engine: "v2"
+  target_year: 2025
+  boundary_policy: "closed"
+
 macroeconomics:
-  tasa_pea: 0.665
-  til_1_state: 0.450
-  gravity_beta: 0.12
+  residential_employment: "census_employed"
+  workplace_employment: "auto"
+  projection_year: 2025
   min_pop_size: 25
   target_pop_size: 150
   max_pop_size: 200
 
 routing:
   include_driving_path: false         # V8 Safe (desactivado por defecto)
+  driving_speed_multiplier: 1.0       # Flujo libre OSRM por defecto
 
 pois:
   - id: "AIR_Cancun"
