@@ -160,6 +160,7 @@ class WorkplaceTests(unittest.TestCase):
         pd.DataFrame([{'Año Censal':2023,'Entidad':'23 Quintana Roo','Municipio':'005 Benito Juarez',
                        'Actividad económica':'Total municipal','H001A Personal ocupado total':50,
                        'UE Unidades económicas':2}]).to_csv(ce,index=False)
+        cfg['demand'] = dict(engine='legacy')
         cfg['macroeconomics'].update(workplace_employment='ce_bounded',workplace_control_contract=dict(
             reference_year=2023,denue_reference_year=2023,coverage_evidence='Isolated matching fixture universe',
             source_sha256=dict(denue=source_hashes([data/'denue.csv']),ce=source_hashes([ce])),

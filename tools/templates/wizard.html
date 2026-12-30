@@ -1814,6 +1814,43 @@
           <label class="block mt-2" for="cfg_demand_beta">β manual (tiene prioridad; vacío = opción anterior)</label>
           <input id="cfg_demand_beta" type="number" min="0.001" step="any" placeholder="Automático" onchange="onDemandBetaChanged(this)" class="mt-1 border border-stone-300 rounded px-2 py-1 text-stone-900">
         </details>
+
+        <!-- Calibración Vial y Tráfico (OSRM post-ruteo) -->
+        <div id="routingCalibrationPanel" class="bg-metro-panel p-3.5 rounded-lg border border-metro-border space-y-2.5 text-xs">
+          <div class="flex justify-between items-center gap-2">
+            <span class="text-stone-900 font-bold text-xs">Calibración Vial y Tráfico (OSRM)</span>
+            <span id="val_routing_speed_multiplier" class="text-blue-700 font-mono font-bold text-[11px] bg-blue-50 px-2 py-0.5 rounded border border-blue-200">1.00× vel · ×1.00 tiempo · ~40 km/h ref.</span>
+          </div>
+          <p class="text-[11px] text-stone-600 leading-relaxed">
+            Escala la velocidad base respecto a OSRM flujo libre sin perder la caché de rutas (<span class="font-mono">.demand-v2-routes.json</span>) ni recompilar cartografía (<span class="font-mono">Solo Demanda</span>).
+          </p>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+            <button type="button" id="btn_speed_preset_100" onclick="setRoutingSpeedPreset(1.0)" class="px-2 py-1.5 bg-white hover:bg-stone-50 border border-stone-200 hover:border-blue-500 text-stone-800 text-[10px] font-semibold rounded-lg text-center transition-all shadow-sm">
+              1.00× Fluido
+              <span class="text-blue-700 block font-mono font-bold text-[9px] mt-0.5">Estándar OSRM</span>
+            </button>
+            <button type="button" id="btn_speed_preset_085" onclick="setRoutingSpeedPreset(0.85)" class="px-2 py-1.5 bg-white hover:bg-stone-50 border border-stone-200 hover:border-blue-500 text-stone-800 text-[10px] font-semibold rounded-lg text-center transition-all shadow-sm">
+              0.85× Moderado
+              <span class="text-stone-600 block font-mono font-bold text-[9px] mt-0.5">+18% tiempo</span>
+            </button>
+            <button type="button" id="btn_speed_preset_070" onclick="setRoutingSpeedPreset(0.70)" class="px-2 py-1.5 bg-white hover:bg-stone-50 border border-stone-200 hover:border-blue-500 text-stone-800 text-[10px] font-semibold rounded-lg text-center transition-all shadow-sm">
+              0.70× Congestión
+              <span class="text-stone-600 block font-mono font-bold text-[9px] mt-0.5">+43% tiempo</span>
+            </button>
+            <button type="button" id="btn_speed_preset_055" onclick="setRoutingSpeedPreset(0.55)" class="px-2 py-1.5 bg-white hover:bg-stone-50 border border-stone-200 hover:border-blue-500 text-stone-800 text-[10px] font-semibold rounded-lg text-center transition-all shadow-sm">
+              0.55× Hora Pico
+              <span class="text-stone-600 block font-mono font-bold text-[9px] mt-0.5">+82% tiempo</span>
+            </button>
+          </div>
+          <div class="flex items-center gap-2">
+            <input type="range" id="cfg_routing_speed_range" min="0.25" max="2.00" step="0.05" value="1.00" oninput="onRoutingSpeedChanged('range', this.value)" class="w-full accent-blue-600 cursor-pointer">
+            <input type="number" id="cfg_routing_speed_multiplier" min="0.25" max="2.50" step="0.05" value="1.00" oninput="onRoutingSpeedChanged('input', this.value)" class="w-20 bg-white border border-stone-300 rounded-lg px-2 py-1 text-stone-900 font-mono text-xs font-bold text-center">
+          </div>
+          <div class="bg-amber-500/10 border border-amber-500/30 rounded-lg p-2 text-[10px] text-amber-800 leading-relaxed">
+            <strong>Aviso del motor del juego:</strong> Subway Builder ya aplica en tiempo de ejecución tráfico por horario (<span class="font-mono">0.8×–1.5×</span>), congestión (<span class="font-mono">1.33×</span>) y búsqueda de estacionamiento (<span class="font-mono">+180s</span>). Evita sobre-penalizar doble.
+          </div>
+        </div>
+
         <p class="text-[11px] text-stone-500">La sensibilidad estima preferencias sin balancear totales de empleo ni reservar cuotas finales de POIs. Las distancias son geométricas, no viales ni tiempos observados. No certifica demanda final ni jugabilidad; el ajuste municipal no observa viajes entre colonias.</p>
       </div>
     </section>
@@ -2035,6 +2072,7 @@
           </div>
 
           <p id="metricODMargins" class="text-xs text-gray-400 hidden"></p>
+          <p id="metricRoutingCalibration" class="text-[11px] text-cyan-300 bg-metro-panel p-2.5 rounded-lg border border-metro-border hidden"></p>
 
           <!-- Panel de Auditoría de Distancias de Viaje (Trip Length Distribution - Colin Miller) -->
           <div id="panelDistanceDistribution" class="bg-metro-panel p-3 rounded-lg border border-metro-border space-y-2">

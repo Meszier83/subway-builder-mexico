@@ -206,6 +206,7 @@ class TestResidentialPlacement(unittest.TestCase):
                            longitud=-86.80,latitud=21.10,per_ocu='11 a 30 personas')]).to_csv(self.root/'denue.csv',index=False)
         cfg = dict(city=dict(code='TST',name='Test',description='Test',bbox=[-87,20,-86,22],
                              residential_placement='official_blocks'),
+                   demand=dict(engine='legacy'),
                    data_dir=str(self.root),macroeconomics=dict(tasa_pea=.65,til_1_state=.45))
         path = self.root/'city.yaml'; path.write_text(yaml.safe_dump(cfg),encoding='utf-8')
         with patch('sb_mexico.pipeline.ROOT_DIR',str(self.root)), patch('sb_mexico.pipeline.console'), \

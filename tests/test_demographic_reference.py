@@ -118,6 +118,7 @@ class EicIntegrationTests(unittest.TestCase):
         parent.update(ENTIDAD='23',MUN='005',LOC='0000',AGEB='0000',MZA='000',POBTOT='400',P_12YMAS='300',P_15YMAS='300',POCUPADA='160')
         pd.concat([cpv,pd.DataFrame([parent])],ignore_index=True).to_csv(data/'cpv.csv',index=False)
         macro=sources(root,['23005'],population=480,occupied=240)
+        cfg['demand'] = dict(engine='legacy')
         cfg['macroeconomics'].update(macro)
         wizard.save_full_city_data(str(path),cfg)
         diagnostics={}

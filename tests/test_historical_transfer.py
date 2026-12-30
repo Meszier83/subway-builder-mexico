@@ -145,6 +145,7 @@ class HistoricalTransferTests(unittest.TestCase):
                        'H001A Personal ocupado total':25,'UE Unidades económicas':1}]).to_csv(ce,index=False)
         c = self.contract()
         c.update(ce_sources=['selected.csv'],source_sha256=dict(denue=source_hashes([denue]),ce=source_hashes([ce])))
+        cfg['demand'] = dict(engine='legacy')
         cfg['macroeconomics'].update(workplace_employment='historical_transfer',historical_workplace_transfer=c)
         wizard.save_full_city_data(str(path),cfg)
         self.assertEqual(yaml.safe_load(path.read_text())['macroeconomics']['historical_workplace_transfer'], c)

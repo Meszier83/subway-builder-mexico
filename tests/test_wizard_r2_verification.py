@@ -24,22 +24,23 @@ class TestWizardR2AdversarialReview(unittest.TestCase):
         c2 = apply_demand_defaults({'demand': {'engine': 'v2'}})
         self.assertEqual(c2['demand']['engine'], 'v2')
 
-        # Historical engine: legacy explicitly preserved
-        c3 = apply_demand_defaults({'demand': {'engine': 'legacy'}})
+        # Historical engine: explicit legacy preserved with DeprecationWarning
+        with self.assertWarns(DeprecationWarning):
+            c3 = apply_demand_defaults({'demand': {'engine': 'legacy'}})
         self.assertEqual(c3['demand']['engine'], 'legacy')
 
-        # Legacy macroeconomics triggers legacy default
+        # Omitted demand.engine always defaults unconditionally to v2
         c4 = apply_demand_defaults({'macroeconomics': {'tasa_pea': 0.62}})
-        self.assertEqual(c4['demand']['engine'], 'legacy')
+        self.assertEqual(c4['demand']['engine'], 'v2')
 
         c5 = apply_demand_defaults({'macroeconomics': {'til_1_state': 0.45}})
-        self.assertEqual(c5['demand']['engine'], 'legacy')
+        self.assertEqual(c5['demand']['engine'], 'v2')
 
         c6 = apply_demand_defaults({'macroeconomics': {'default_growth_factor': 1.05}})
-        self.assertEqual(c6['demand']['engine'], 'legacy')
+        self.assertEqual(c6['demand']['engine'], 'v2')
 
         c7 = apply_demand_defaults({'macroeconomics': {'workplace_employment': 'legacy'}})
-        self.assertEqual(c7['demand']['engine'], 'legacy')
+        self.assertEqual(c7['demand']['engine'], 'v2')
 
         # Explicit v2 overrides legacy macroeconomics
         c8 = apply_demand_defaults({'demand': {'engine': 'v2'}, 'macroeconomics': {'tasa_pea': 0.62}})
@@ -97,6 +98,9 @@ class TestWizardR2AdversarialReview(unittest.TestCase):
         self.assertIn('value="0.0035"', view4_snippet)
         self.assertIn('value="0.0018"', view4_snippet)
         self.assertIn('id="v2DemandPanel"', view4_snippet)
+        self.assertIn('id="routingCalibrationPanel"', view4_snippet)
+        self.assertIn('id="cfg_routing_speed_multiplier"', view4_snippet)
+        self.assertIn('id="metricRoutingCalibration"', html)
 
         # 6. Legacy panels are completely absent from the DOM
         for forbidden in ['legacyMacroHeader', 'legacyMacroRates', 'legacyModalPanel', 'legacyConapoPanel', 'cohort_fps_badge']:

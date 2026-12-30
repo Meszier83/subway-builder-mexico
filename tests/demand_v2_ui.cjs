@@ -96,10 +96,14 @@ assert.match(element('cohort_recommendation_text').innerText,/restos locales adi
 context.cityData.demand.fixed_cohort_size=200;
 context.setCohortValues(50,50,50,false); assert.equal(context.cityData.demand.fixed_cohort_size,50);
 assert.match(element('cohort_dynamics_text').innerText,/Hasta 50 personas/);
-element('cfg_demand_engine').checked=true;
 context.cityData.demand.exact_cohort_size=true;
 context.updateCohortTelemetry();
 assert.match(element('cohort_dynamics_text').innerText,/Exactamente 50 personas por cohorte/);
 assert.match(element('cohort_recommendation_text').innerText,/Modo Exacto Oficial/);
-element('cfg_demand_engine').checked=false; context.updateCohortTelemetry(); assert.equal(element('cfg_cohort_count').disabled,true);
-console.log('Cohort count UI: persisted total, automatic reset, verified count, engine scope: PASS');
+assert.equal(element('cfg_cohort_count').disabled,true);
+context.cityData.demand.exact_cohort_size=false;
+context.cityData.macroeconomics.cohort_mode='adaptive';
+element('cfg_min_pop_size').value='25';element('cfg_target_pop_size').value='150';element('cfg_max_pop_size').value='200';
+context.updateCohortTelemetry();
+assert.equal(element('cfg_cohort_count').disabled,false);
+console.log('Cohort count UI: persisted total, automatic reset, verified count, unconditional v2: PASS');

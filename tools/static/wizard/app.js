@@ -4781,18 +4781,12 @@
     }
 
     function selectedDemandEngine() {
-      const toggle = document.getElementById('cfg_demand_engine');
-      return toggle ? (toggle.checked ? 'v2' : 'legacy') : 'v2';
+      return 'v2';
     }
 
     function updateDemandEngineControls(sources) {
-      const active = selectedDemandEngine() === 'v2';
-      for (const id of ['legacyMacroHeader', 'legacyMacroRates', 'legacyConapoPanel', 'legacyModalPanel']) {
-        const panel = document.getElementById(id);
-        if (panel) panel.classList[active ? 'add' : 'remove']('hidden');
-      }
       const panel = document.getElementById('v2DemandPanel');
-      if (panel) panel.classList[active ? 'remove' : 'add']('hidden');
+      if (panel) panel.classList.remove('hidden');
       const betaInput = document.getElementById('cfg_demand_beta');
       if (betaInput) betaInput.value = cityData.demand?.beta ?? '';
       const betaSelection = document.getElementById('cfg_demand_beta_selection');
@@ -4818,15 +4812,13 @@
         const detail = document.getElementById('demandV2Summary');
         if (detail && !valid) detail.textContent = 'Pendiente de comprobación de sensibilidad.';
       }
-      for (const id of ['cfg_residential_placement', 'cfg_residential_employment', 'cfg_workplace_employment', 'cfg_demographic_reference', 'conapoYearSelect', 'btnAutoConapo', 'btnConapoYears', 'btnReplaceConapo', 'cfg_tasa_pea', 'cfg_til_1', 'cfg_gravity_beta', 'btnResetMacro']) {
+      for (const id of ['cfg_residential_placement', 'cfg_residential_employment', 'cfg_workplace_employment', 'cfg_demographic_reference', 'conapoYearSelect', 'btnAutoConapo', 'btnConapoYears', 'btnReplaceConapo']) {
         const control = document.getElementById(id);
-        if (control) control.disabled = active;
+        if (control) control.disabled = true;
       }
       const status = document.getElementById('demandEngineStatus');
-      if (status) status.textContent = active
-        ? 'Activado: nuevo motor · EIC 2025 · manzanas oficiales · empleo automático. Las fuentes se comprueban en Fuentes.'
-        : 'Desactivado: motor legado.';
-      if (status && active && sources) {
+      if (status) status.textContent = 'Activado: motor v2 · EIC 2025 · manzanas oficiales · empleo automático. Las fuentes se comprueban en Fuentes.';
+      if (status && sources) {
         const labels = {denue:'DENUE', cpv:'Censo 2020', marco:'Marco Geoestadístico', eic:'EIC 2025'};
         const missing = Object.keys(labels).filter(key => sources[key]?.status !== 'ok');
         status.textContent += missing.length
@@ -4874,80 +4866,29 @@
       updateDemandEngineControls();
     }
 
-    async function onDemandEngineChange() {
-      if (!currentCityFile || !wizardLifecycle.canSave(currentCityFile)) {
-        const toggle = document.getElementById('cfg_demand_engine');
-        if (toggle) toggle.checked = cityData.demand?.engine === 'v2';
-        return;
-      }
-      const active = selectedDemandEngine() === 'v2';
-      cancelConapoRequest();
-      const demand = cityData.demand ||= {};
-      const macro = cityData.macroeconomics ||= {};
-      const fields = ['residential_employment', 'workplace_employment', 'demographic_reference', 'projection_year', 'target_year'];
-      if (active) {
-        if (!demand.wizard_legacy_settings) demand.wizard_legacy_settings = JSON.parse(JSON.stringify({
-          residential_placement: cityData.city.residential_placement,
-          macro: Object.fromEntries(fields.filter(key => key in macro).map(key => [key, macro[key]])),
-          eic_sources: Object.fromEntries(['eic_indicators', 'eic_persons'].filter(key => key in (demand.sources || {})).map(key => [key, demand.sources[key]])),
-        }));
-        demand.engine = 'v2'; demand.target_year = 2025; demand.boundary_policy = 'closed';
-        const sources = demand.sources || {};
-        const previous = macro.demographic_reference;
-        macro.demographic_reference = {mode:'eic2025',
-          previous_projection_year: previous?.previous_projection_year || macro.projection_year || macro.target_year || 2026,
-          indicators: previous?.indicators || sources.eic_indicators?.[0] || '',
-          persons: previous?.persons?.length ? [...previous.persons] : [...(sources.eic_persons || [])]};
-        if (!macro.demographic_reference.indicators || !macro.demographic_reference.persons.length) macro.demographic_reference.pending_download = true;
-        if (demand.sources) { delete demand.sources.eic_indicators; delete demand.sources.eic_persons; }
-        cityData.city.residential_placement = 'official_blocks';
-        macro.residential_employment = 'census_employed'; macro.workplace_employment = 'auto';
-        macro.projection_year = 2025; delete macro.target_year;
-      } else {
-        const previous = demand.wizard_legacy_settings;
-        if (previous) {
-          if (previous.residential_placement === undefined) delete cityData.city.residential_placement;
-          else cityData.city.residential_placement = previous.residential_placement;
-          for (const key of fields) {
-            if (key in previous.macro) macro[key] = JSON.parse(JSON.stringify(previous.macro[key]));
-            else delete macro[key];
-          }
-          if (previous.eic_sources && Object.keys(previous.eic_sources).length) Object.assign(demand.sources ||= {}, previous.eic_sources);
-          delete demand.wizard_legacy_settings;
-        }
-        demand.engine = 'legacy';
-      }
-      syncDemandEngineFields();
-      updateCohortTelemetry();
-      triggerAutoSave();
-      const file = currentCityFile;
-      if (await saveCurrentCity(true)) {
-        if (file === currentCityFile && selectedDemandEngine() === (active ? 'v2' : 'legacy')) refreshDataStatus();
-      } else if (file === currentCityFile) {
-        const engineStatus = document.getElementById('demandEngineStatus');
-        if (engineStatus) engineStatus.textContent = 'No se pudo guardar el motor. Reintenta el guardado antes de compilar.';
-      }
-    }
-
     function syncStateFromInputs() {
       if (!cityData) cityData = { city: {}, macroeconomics: {}, pois: [], places: [], isolated_zones: [], exclusion_zones: [] };
       if (!cityData.city) cityData.city = {};
       if (!cityData.macroeconomics) cityData.macroeconomics = {};
       if (!cityData.isolated_zones) cityData.isolated_zones = [];
       if (!cityData.exclusion_zones) cityData.exclusion_zones = [];
-      const demandEngine = selectedDemandEngine();
-      if (demandEngine === 'v2') cityData.demand = {...(cityData.demand || {}), engine:'v2', target_year:2025, boundary_policy:'closed'};
-      else if (demandEngine === 'legacy' && cityData.demand) cityData.demand.engine = 'legacy';
-      if (demandEngine === 'v2') {
-        document.getElementById('cfg_residential_placement').value = 'official_blocks';
-        document.getElementById('cfg_residential_employment').value = 'census_employed';
-        document.getElementById('cfg_workplace_employment').value = 'auto';
-        document.getElementById('cfg_demographic_reference').value = 'eic2025';
-        const sources = cityData.demand.sources || {};
-        if (!document.getElementById('cfg_eic_indicators').value && sources.eic_indicators?.length === 1) document.getElementById('cfg_eic_indicators').value = sources.eic_indicators[0];
-        if (!document.getElementById('cfg_eic_persons').value && sources.eic_persons?.length) document.getElementById('cfg_eic_persons').value = sources.eic_persons.join('\n');
-        delete sources.eic_indicators; delete sources.eic_persons;
-      }
+      cityData.demand = {
+        ...(cityData.demand || {}),
+        engine: 'v2',
+        target_year: cityData.demand?.target_year ?? 2025,
+        boundary_policy: 'closed'
+      };
+      delete cityData.demand.wizard_legacy_settings;
+      if (document.getElementById('cfg_residential_placement')) document.getElementById('cfg_residential_placement').value = 'official_blocks';
+      if (document.getElementById('cfg_residential_employment')) document.getElementById('cfg_residential_employment').value = 'census_employed';
+      if (document.getElementById('cfg_workplace_employment')) document.getElementById('cfg_workplace_employment').value = 'auto';
+      if (document.getElementById('cfg_demographic_reference')) document.getElementById('cfg_demographic_reference').value = 'eic2025';
+      const sources = cityData.demand.sources || {};
+      const eicIndEl = document.getElementById('cfg_eic_indicators');
+      const eicPerEl = document.getElementById('cfg_eic_persons');
+      if (eicIndEl && !eicIndEl.value && sources.eic_indicators?.length === 1) eicIndEl.value = sources.eic_indicators[0];
+      if (eicPerEl && !eicPerEl.value && sources.eic_persons?.length) eicPerEl.value = sources.eic_persons.join('\n');
+      delete sources.eic_indicators; delete sources.eic_persons;
       syncCohortCount();
 
       const nameEl = document.getElementById('cfg_city_name');
@@ -5137,20 +5078,17 @@
         cityData.city.seed = isNaN(parsedSeed) ? 42 : Math.max(0, parsedSeed);
       }
 
-      if (!cityData.macroeconomics.modal_experiment) {
-        cityData.macroeconomics.modal_experiment = {};
+      const speedEl = document.getElementById('cfg_routing_speed_multiplier');
+      if (speedEl) {
+        const mult = typeof normalizeRoutingSpeedMultiplier === 'function'
+          ? normalizeRoutingSpeedMultiplier(speedEl.value)
+          : (Number.isFinite(Number(speedEl.value)) && Number(speedEl.value) > 0 ? Number(speedEl.value) : 1.0);
+        cityData.routing = {
+          include_driving_path: Boolean(cityData.routing?.include_driving_path),
+          ...(cityData.routing || {}),
+          driving_speed_multiplier: mult,
+        };
       }
-      const modalExpEn = document.getElementById('cfg_modal_experiment_enabled');
-      if (modalExpEn) cityData.macroeconomics.modal_experiment.enabled = modalExpEn.checked;
-
-      const modalPresetEl = document.getElementById('cfg_modal_experiment_preset');
-      if (modalPresetEl) cityData.macroeconomics.modal_experiment.preset = modalPresetEl.value;
-
-      const modalSpeedEl = document.getElementById('cfg_modal_traffic_speed');
-      if (modalSpeedEl) cityData.macroeconomics.modal_experiment.traffic_speed_kmh = parseFloat(modalSpeedEl.value);
-
-      const modalMotorEl = document.getElementById('cfg_modal_motorization_rate');
-      if (modalMotorEl) cityData.macroeconomics.modal_experiment.motorization_rate = parseFloat(modalMotorEl.value);
 
       // Sincronizar POI activo SOLO si el editor de POIs está visible y hay un índice válido en edición
       const isEditorTabOpen = document.getElementById('poiTab-editor') && !document.getElementById('poiTab-editor').classList.contains('hidden');
@@ -5190,11 +5128,13 @@
       const m = cityData.macroeconomics || {};
 
       // Paso 1
-      document.getElementById('cfg_city_name').value = c.name || "";
-      document.getElementById('cfg_residential_placement').value = c.residential_placement || 'official_blocks';
-      if (document.getElementById('cfg_demand_engine')) document.getElementById('cfg_demand_engine').checked = cityData.demand?.engine === 'v2';
+      const nameEl = document.getElementById('cfg_city_name');
+      if (nameEl) nameEl.value = c.name || "";
+      const resPlaceEl = document.getElementById('cfg_residential_placement');
+      if (resPlaceEl) resPlaceEl.value = c.residential_placement || 'official_blocks';
       updateDemandEngineControls();
-      document.getElementById('cfg_residential_employment').value = m.residential_employment || 'census_employed';
+      const resEmpEl = document.getElementById('cfg_residential_employment');
+      if (resEmpEl) resEmpEl.value = m.residential_employment || 'census_employed';
       const demographic = m.demographic_reference;
       if (document.getElementById('cfg_demographic_reference')) document.getElementById('cfg_demographic_reference').value = demographic?.mode || 'projected';
       if (document.getElementById('cfg_eic_indicators')) document.getElementById('cfg_eic_indicators').value = demographic?.indicators || '';
@@ -5390,34 +5330,16 @@
       const seedEl = document.getElementById('cfg_seed');
       if (seedEl) seedEl.value = seedVal;
 
-      // Laboratorio Modal (Paso 3)
-      const modExp = m.modal_experiment || {};
-      const modEn = Boolean(modExp.enabled);
-      const modEnEl = document.getElementById('cfg_modal_experiment_enabled');
-      if (modEnEl) modEnEl.checked = modEn;
-
-      const modPreset = modExp.preset || (modEn ? "custom" : "canonical");
-      const modPresetEl = document.getElementById('cfg_modal_experiment_preset');
-      if (modPresetEl) modPresetEl.value = modPreset;
-
-      const modSpeed = modExp.traffic_speed_kmh !== undefined ? parseFloat(modExp.traffic_speed_kmh) : 22.0;
-      const modSpeedEl = document.getElementById('cfg_modal_traffic_speed');
-      if (modSpeedEl) {
-        modSpeedEl.value = modSpeed;
-        const valSpeedEl = document.getElementById('val_modal_traffic_speed');
-        if (valSpeedEl) valSpeedEl.innerText = `${Math.round(modSpeed)} km/h`;
-      }
-
-      const modMotor = modExp.motorization_rate !== undefined ? parseFloat(modExp.motorization_rate) : 0.40;
-      const modMotorEl = document.getElementById('cfg_modal_motorization_rate');
-      if (modMotorEl) {
-        modMotorEl.value = modMotor;
-        const valMotorEl = document.getElementById('val_modal_motorization_rate');
-        if (valMotorEl) valMotorEl.innerText = `${Math.round(modMotor * 100)}%`;
-      }
-
-      toggleModalExperimentControls(modEn);
-      updateModalSimulatorPreview();
+      // Calibración Vial y Tráfico (OSRM)
+      const rawRoutingSpeed = cityData.routing?.driving_speed_multiplier ?? 1.0;
+      const routingSpeed = typeof normalizeRoutingSpeedMultiplier === 'function'
+        ? normalizeRoutingSpeedMultiplier(rawRoutingSpeed)
+        : (Number.isFinite(Number(rawRoutingSpeed)) && Number(rawRoutingSpeed) > 0 ? Number(rawRoutingSpeed) : 1.0);
+      const speedInputEl = document.getElementById('cfg_routing_speed_multiplier');
+      if (speedInputEl) speedInputEl.value = routingSpeed.toFixed(2);
+      const speedRangeEl = document.getElementById('cfg_routing_speed_range');
+      if (speedRangeEl) speedRangeEl.value = Math.min(2.0, Math.max(0.25, routingSpeed)).toFixed(2);
+      if (typeof updateRoutingSpeedPreview === 'function') updateRoutingSpeedPreview(routingSpeed);
       renderUrbanCorePolygon();
 
       const csyEl = document.getElementById('cfg_conapo_source_year');
@@ -5452,8 +5374,7 @@
         'cfg_max_distance_km', 'cfg_min_pop_size', 'cfg_target_pop_size', 'cfg_max_pop_size', 'cfg_cohort_count',
         'cfg_fixed_pop_size', 'cfg_fixed_pop_range', 'cfg_seed',
         'cfg_sample_threshold', 'cfg_furness_iterations', 'cfg_furness_tol',
-        'cfg_modal_experiment_enabled', 'cfg_modal_experiment_preset',
-        'cfg_modal_traffic_speed', 'cfg_modal_motorization_rate',
+        'cfg_routing_speed_multiplier', 'cfg_routing_speed_range',
         'cfg_restrict_demand_to_urban_core', 'cfg_lod_peripheral_roads',
         'cfg_omit_pedestrian_paths', 'cfg_lod_peripheral_labels', 'cfg_lod_peripheral_buildings',
         'cfg_create_building_foundations', 'cfg_color_military_like_aerodrome',
@@ -5683,7 +5604,7 @@
       const file = currentCityFile;
       const eicReferenceAtStart = JSON.stringify(cityData.macroeconomics?.demographic_reference);
       const eicBboxAtStart = JSON.stringify(cityData.city?.bbox);
-      const demandAtStart = JSON.stringify({engine: cityData.demand?.engine || 'legacy', year: cityData.demand?.target_year ?? 2025});
+      const demandAtStart = JSON.stringify({engine: cityData.demand?.engine || 'v2', year: cityData.demand?.target_year ?? 2025});
       const kinds = [...document.querySelectorAll('#sourceDownloadChoices input:checked')].map(i => i.value);
       const state = document.getElementById('sourceDownloadEnoeState')?.value || '';
       const message = document.getElementById('sourceDownloadProgress');
@@ -5712,7 +5633,7 @@
         sourceDownloadPlan = null;
         if (file === currentCityFile) {
           const eicResult = job.results.find(r => r.kind === 'eic' && r.status === 'ok' && r.demographic_reference);
-          const demandNow = {engine: cityData.demand?.engine || 'legacy', year: cityData.demand?.target_year ?? 2025};
+          const demandNow = {engine: cityData.demand?.engine || 'v2', year: cityData.demand?.target_year ?? 2025};
           const requiresEic = cityData.macroeconomics?.demographic_reference?.mode === 'eic2025' || (demandNow.engine === 'v2' && Number(demandNow.year) === 2025);
           if (eicResult && requiresEic) {
             if (JSON.stringify(cityData.macroeconomics?.demographic_reference) !== eicReferenceAtStart || JSON.stringify(cityData.city?.bbox) !== eicBboxAtStart || JSON.stringify(demandNow) !== demandAtStart) {
@@ -6345,47 +6266,30 @@
       const maxVal = parseInt(document.getElementById('cfg_max_pop_size')?.value || m.max_pop_size, 10) || 200;
       const isRigid = (minVal === maxVal && minVal === targetVal) || (m.cohort_mode === 'rigid');
 
-      const engine = selectedDemandEngine();
       const countInput = document.getElementById('cfg_cohort_count');
-      if (countInput) countInput.disabled = engine !== 'v2' || isRigid;
-      if (engine === 'v2') {
-        const isExact = Boolean(cityData.demand?.exact_cohort_size) && isRigid;
-        const requested = countInput?.value ? Number(countInput.value) : null;
-        const metadata = window.demandV2CohortMetadata?.file === currentCityFile ? window.demandV2CohortMetadata : null;
-        const options = metadata?.report?.options;
-        const matching = options && metadata.state === JSON.stringify(cityData) && options.target_pop_size === targetVal && options.max_pop_size === maxVal && options.min_pop_size === minVal && options.cohort_count === requested && Boolean(options.exact_size) === isExact;
-        if (isExact) {
-          const count = matching ? metadata.report.actual_count : (metadata ? Math.max(1, Math.round(metadata.commuters / targetVal)) : null);
-          const estimated = document.getElementById('cohort_estimated_pops');
-          if (estimated) estimated.innerText = count === null ? 'Evalúa el candidato' : `${matching ? '' : '~'}${count.toLocaleString()} cohortes exactas (${targetVal} pax)`;
-          const recommendation = document.getElementById('cohort_recommendation_text');
-          if (recommendation) recommendation.innerText = `Modo Exacto Oficial: 100% de las cohortes tendrán exactamente ${targetVal} pasajeros. Consolida restos por municipio y redondea el último bloque sin fragmentar grupos.`;
-          const dynamics = document.getElementById('cohort_dynamics_text');
-          if (dynamics) dynamics.innerText = `Exactamente ${targetVal} personas por cohorte (100% redondeado, cero restos)`;
-          return;
-        }
-        const count = matching ? metadata.report.actual_count : requested ?? (metadata ? (isRigid ? Math.ceil(metadata.commuters / targetVal) : Math.round(metadata.commuters / targetVal)) : null);
+      if (countInput) countInput.disabled = isRigid;
+      const isExact = Boolean(cityData.demand?.exact_cohort_size) && isRigid;
+      const requested = countInput?.value ? Number(countInput.value) : null;
+      const metadata = window.demandV2CohortMetadata?.file === currentCityFile ? window.demandV2CohortMetadata : null;
+      const options = metadata?.report?.options;
+      const matching = options && metadata.state === JSON.stringify(cityData) && options.target_pop_size === targetVal && options.max_pop_size === maxVal && options.min_pop_size === minVal && options.cohort_count === requested && Boolean(options.exact_size) === isExact;
+      if (isExact) {
+        const count = matching ? metadata.report.actual_count : (metadata ? Math.max(1, Math.round(metadata.commuters / targetVal)) : null);
         const estimated = document.getElementById('cohort_estimated_pops');
-        if (estimated) estimated.innerText = count === null ? 'Evalúa el candidato' : isRigid && !matching ? `Al menos ${count.toLocaleString()} cohortes; evalúa para incluir los restos locales` : `${matching ? '' : requested ? '' : '~'}${count.toLocaleString()} cohortes ${matching ? 'calculadas' : requested ? 'solicitadas' : 'estimadas'}`;
+        if (estimated) estimated.innerText = count === null ? 'Evalúa el candidato' : `${matching ? '' : '~'}${count.toLocaleString()} cohortes exactas (${targetVal} pax)`;
         const recommendation = document.getElementById('cohort_recommendation_text');
-        if (recommendation) recommendation.innerText = isRigid ? `Tamaño objetivo: ${targetVal} personas. Agrupamiento máximo de 500 m dentro del mismo municipio, zona aislada y componente vial. Conserva restos locales adicionales, el reparto municipal y las cuotas de POIs. Evalúa para obtener el conteo real.` : matching ? `Total calculado: ${metadata.report.actual_count.toLocaleString()}. Mínimo factible: ${metadata.report.minimum_feasible.toLocaleString()} con este máximo. Todos los viajeros se conservan.` : 'Evalúa el candidato para comprobar el total y los límites por origen. No se modifican destinos durante el empaquetado.';
+        if (recommendation) recommendation.innerText = `Modo Exacto Oficial: 100% de las cohortes tendrán exactamente ${targetVal} pasajeros. Consolida restos por municipio y redondea el último bloque sin fragmentar grupos.`;
         const dynamics = document.getElementById('cohort_dynamics_text');
-        if (dynamics) dynamics.innerText = isRigid ? `Hasta ${targetVal} personas por cohorte, con restos locales` : requested ? `Total exacto solicitado: ${requested}` : `Objetivo: ${targetVal} personas por cohorte`;
+        if (dynamics) dynamics.innerText = `Exactamente ${targetVal} personas por cohorte (100% redondeado, cero restos)`;
         return;
       }
-
-      const estPopsEl = document.getElementById('cohort_estimated_pops');
-      if (estPopsEl) estPopsEl.innerText = 'Motor legado';
-      const recText = document.getElementById('cohort_recommendation_text');
-      if (recText) recText.innerText = 'Configuración de demanda legacy';
-      const dynText = document.getElementById('cohort_dynamics_text');
-      if (dynText) {
-        if (isRigid) {
-          dynText.innerText = `Pulsos canónicos (${targetVal} pax/vagón)`;
-        } else {
-          dynText.innerText = `Flujo continuo (${minVal}–${maxVal} pax)`;
-        }
-      }
+      const count = matching ? metadata.report.actual_count : requested ?? (metadata ? (isRigid ? Math.ceil(metadata.commuters / targetVal) : Math.round(metadata.commuters / targetVal)) : null);
+      const estimated = document.getElementById('cohort_estimated_pops');
+      if (estimated) estimated.innerText = count === null ? 'Evalúa el candidato' : isRigid && !matching ? `Al menos ${count.toLocaleString()} cohortes; evalúa para incluir los restos locales` : `${matching ? '' : requested ? '' : '~'}${count.toLocaleString()} cohortes ${matching ? 'calculadas' : requested ? 'solicitadas' : 'estimadas'}`;
+      const recommendation = document.getElementById('cohort_recommendation_text');
+      if (recommendation) recommendation.innerText = isRigid ? `Tamaño objetivo: ${targetVal} personas. Agrupamiento máximo de 500 m dentro del mismo municipio, zona aislada y componente vial. Conserva restos locales adicionales, el reparto municipal y las cuotas de POIs. Evalúa para obtener el conteo real.` : matching ? `Total calculado: ${metadata.report.actual_count.toLocaleString()}. Mínimo factible: ${metadata.report.minimum_feasible.toLocaleString()} con este máximo. Todos los viajeros se conservan.` : 'Evalúa el candidato para comprobar el total y los límites por origen. No se modifican destinos durante el empaquetado.';
+      const dynamics = document.getElementById('cohort_dynamics_text');
+      if (dynamics) dynamics.innerText = isRigid ? `Hasta ${targetVal} personas por cohorte, con restos locales` : requested ? `Total exacto solicitado: ${requested}` : `Objetivo: ${targetVal} personas por cohorte`;
     }
 
     function syncCohortCount() {
@@ -6465,107 +6369,54 @@
     }
 
     // -------------------------------------------------------------------------
-    // PASO 3: LABORATORIO EXPERIMENTAL DE COMPETITIVIDAD MODAL (AUTO VS. METRO)
+    // PASO 4: CALIBRACIÓN VIAL Y TRÁFICO (MULTIPLICADOR OSRM POST-RUTEO)
     // -------------------------------------------------------------------------
-    const MODAL_PRESETS_JS = {
-      canonical: { speed: 40, motor: 1.0 },
-      moderate_traffic: { speed: 28, motor: 0.55 },
-      cdmx_peak: { speed: 18, motor: 0.35 },
-      captive_transit: { speed: 24, motor: 0.20 },
-      custom: null
-    };
-
-    function toggleModalExperimentControls(show) {
-      const ctrls = document.getElementById('modalExperimentControls');
-      if (ctrls) {
-        if (show) {
-          ctrls.classList.remove('hidden');
-        } else {
-          ctrls.classList.add('hidden');
-        }
-      }
+    function normalizeRoutingSpeedMultiplier(raw) {
+      const parsed = Number(raw);
+      if (!Number.isFinite(parsed) || parsed <= 0) return 1.0;
+      return Math.round(Math.min(2.5, Math.max(0.25, parsed)) * 1000) / 1000;
     }
 
-    function onModalExperimentToggle(checked) {
-      toggleModalExperimentControls(checked);
-      if (!cityData.macroeconomics) cityData.macroeconomics = {};
-      if (!cityData.macroeconomics.modal_experiment) cityData.macroeconomics.modal_experiment = {};
-      cityData.macroeconomics.modal_experiment.enabled = checked;
-      updateModalSimulatorPreview();
-      triggerAutoSave();
-    }
-
-    function onModalPresetChange(presetKey) {
-      const p = MODAL_PRESETS_JS[presetKey];
-      if (p) {
-        const speedInput = document.getElementById('cfg_modal_traffic_speed');
-        if (speedInput) speedInput.value = p.speed;
-        const speedValEl = document.getElementById('val_modal_traffic_speed');
-        if (speedValEl) speedValEl.innerText = `${p.speed} km/h`;
-
-        const motorInput = document.getElementById('cfg_modal_motorization_rate');
-        if (motorInput) motorInput.value = p.motor;
-        const motorValEl = document.getElementById('val_modal_motorization_rate');
-        if (motorValEl) motorValEl.innerText = `${Math.round(p.motor * 100)}%`;
-      }
-      updateModalSimulatorPreview();
-      triggerAutoSave();
-    }
-
-    function onModalSliderInput() {
-      const speedVal = parseFloat(document.getElementById('cfg_modal_traffic_speed')?.value) || 22;
-      const motorVal = parseFloat(document.getElementById('cfg_modal_motorization_rate')?.value) || 0.4;
-
-      const speedValEl = document.getElementById('val_modal_traffic_speed');
-      if (speedValEl) speedValEl.innerText = `${Math.round(speedVal)} km/h`;
-      const motorValEl = document.getElementById('val_modal_motorization_rate');
-      if (motorValEl) motorValEl.innerText = `${Math.round(motorVal * 100)}%`;
-
-      const presetSelect = document.getElementById('cfg_modal_experiment_preset');
-      if (presetSelect) presetSelect.value = "custom";
-
-      updateModalSimulatorPreview();
-      triggerAutoSave();
-    }
-
-    function updateModalSimulatorPreview() {
-      const enabled = document.getElementById('cfg_modal_experiment_enabled')?.checked || false;
-      const speed = parseFloat(document.getElementById('cfg_modal_traffic_speed')?.value) || 22;
-      const motor = parseFloat(document.getElementById('cfg_modal_motorization_rate')?.value) || 0.4;
-
-      const metroMin = 18.0;
-      let effectiveMin = 15.0;
-
-      if (enabled) {
-        const d_m = 10000.0;
-        const speed_ms = (speed / 3.6);
-        const t_auto_s = Math.max(45.0, d_m / speed_ms);
-        const t_transit_s = t_auto_s * 2.0 + 300.0;
-        const t_eff_s = motor * t_auto_s + (1.0 - motor) * t_transit_s;
-        effectiveMin = Math.round(t_eff_s / 60.0);
-      }
-
-      const effLabel = document.getElementById('sim_effective_time_label');
-      if (effLabel) {
-        effLabel.innerText = `${effectiveMin} min`;
-      }
-
-      const badge = document.getElementById('sim_metro_advantage_badge');
+    function updateRoutingSpeedPreview(multiplier) {
+      const mult = normalizeRoutingSpeedMultiplier(multiplier);
+      const timeFactor = 1.0 / mult;
+      const refKmh = Math.round(40 * mult);
+      const badge = document.getElementById('val_routing_speed_multiplier');
       if (badge) {
-        if (!enabled) {
-          badge.innerText = "Línea Base Oficial";
-          badge.className = "px-1.5 py-0.5 bg-stone-700/50 text-stone-300 border border-stone-600 rounded text-[10px] font-mono";
-        } else {
-          const diffPct = Math.round(((effectiveMin - metroMin) / metroMin) * 100);
-          if (diffPct > 0) {
-            badge.innerText = `+${diffPct}% ventaja metro`;
-            badge.className = "px-1.5 py-0.5 bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 rounded text-[10px] font-mono font-bold";
-          } else {
-            badge.innerText = `${diffPct}% ventaja metro`;
-            badge.className = "px-1.5 py-0.5 bg-amber-500/20 text-amber-300 border border-amber-400/40 rounded text-[10px] font-mono";
-          }
-        }
+        badge.innerText = `${mult.toFixed(2)}× vel · ×${timeFactor.toFixed(2)} tiempo · ~${refKmh} km/h ref.`;
       }
+      const presetMap = [
+        ['btn_speed_preset_100', 1.0],
+        ['btn_speed_preset_085', 0.85],
+        ['btn_speed_preset_070', 0.70],
+        ['btn_speed_preset_055', 0.55],
+      ];
+      for (const [id, target] of presetMap) {
+        const btn = document.getElementById(id);
+        if (!btn) continue;
+        const active = Math.abs(mult - target) < 0.005;
+        btn.classList.toggle('border-blue-500', active);
+        btn.classList.toggle('bg-blue-50', active);
+      }
+    }
+
+    function onRoutingSpeedChanged(source, rawValue) {
+      const mult = normalizeRoutingSpeedMultiplier(rawValue);
+      const inputEl = document.getElementById('cfg_routing_speed_multiplier');
+      const rangeEl = document.getElementById('cfg_routing_speed_range');
+      if (source !== 'input' && inputEl) inputEl.value = mult.toFixed(2);
+      if (source !== 'range' && rangeEl) rangeEl.value = Math.min(2.0, Math.max(0.25, mult)).toFixed(2);
+      cityData.routing = {
+        include_driving_path: Boolean(cityData.routing?.include_driving_path),
+        ...(cityData.routing || {}),
+        driving_speed_multiplier: mult,
+      };
+      updateRoutingSpeedPreview(mult);
+      triggerAutoSave();
+    }
+
+    function setRoutingSpeedPreset(mult) {
+      onRoutingSpeedChanged('preset', mult);
     }
 
     // -------------------------------------------------------------------------
@@ -12997,6 +12848,17 @@
           marginNotice.textContent = exactMargins
             ? 'Márgenes enteros del modelo conservados. Destinos estimados; residuos pequeños conservados en su par O/D.'
             : '';
+        }
+        const routingEl = document.getElementById('metricRoutingCalibration');
+        if (routingEl) {
+          const cal = data.metadata?.routing_calibration;
+          if (cal) {
+            routingEl.classList.remove('hidden');
+            routingEl.textContent = `Calibración vial: ${Number(cal.driving_speed_multiplier).toFixed(2)}× vel · ×${Number(cal.driving_time_multiplier).toFixed(2)} tiempo · media ~${Number(cal.effective_mean_kmh).toFixed(1)} km/h`;
+          } else {
+            routingEl.classList.add('hidden');
+            routingEl.textContent = '';
+          }
         }
         isDemandCompiled = !isNotCompiled;
 

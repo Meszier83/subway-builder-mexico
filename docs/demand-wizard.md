@@ -1,21 +1,38 @@
 # Demanda y Wizard: comportamiento actual
 
-El [motor candidato v2](demand-v2.md) se activa con «Usar nuevo motor de demanda»
-en el paso del proyecto. Ese único toggle selecciona EIC 2025, manzanas oficiales,
-ocupados censales y empleo automático CE/DENUE. No exige activar esos métodos
-por separado. Conserva POIs, zonas aisladas, recortes y tamaño de cohortes.
-Al apagarlo recupera los ajustes anteriores, también después de guardar y recargar.
-El toggle se guarda de inmediato. Las fuentes EIC oficiales ya disponibles en el
-proyecto o en la carpeta nacional se vinculan cuando cubren las entidades del Censo.
-Si faltan, se indica en Fuentes: «Preparar descargas» mantiene el flujo habitual de
-adquisición y vinculación. La compilación del nuevo motor se bloquea con un mensaje
-concreto si falta DENUE, Censo, Marco o EIC; no vuelve automáticamente al legado.
-ENOE y CONAPO quedan sin seleccionar para el nuevo motor; los controles de periodo
-ENOE sólo aparecen si se solicita esa descarga opcional.
-Su evaluación no activa ni migra proyectos. Comparte la preparación de POIs,
-Desde etapa 4 reserva su cuota configurada después de captura DENUE y declara
-insuficiencias; véase [contrato OD y POIs](demand-od-rounding.md).
-El motor actual continúa siendo el predeterminado.
+El [motor v2 (`demand.engine: v2`)](demand-v2.md) es el predeterminado del
+repositorio y el único motor configurable desde el Wizard. De forma automática e
+incondicional selecciona EIC 2025, manzanas oficiales, ocupados censales y
+empleo automático CE/DENUE. El interruptor del motor legado y el bloque
+experimental `macroeconomics.modal_experiment` se retiraron de la interfaz web y
+de `cities/_template.yaml` (si un proyecto antiguo en disco ya contiene
+`modal_experiment`, se conserva en YAML; las ejecuciones CLI con
+`demand.engine: legacy` emiten `DeprecationWarning`). Las fuentes EIC oficiales
+ya disponibles en el proyecto o en la carpeta nacional se vinculan cuando
+cubren las entidades del Censo. Si faltan, se indica en Fuentes: «Preparar
+descargas» mantiene el flujo habitual de adquisición y vinculación. La
+compilación se bloquea con un mensaje concreto si falta DENUE, Censo, Marco o
+EIC; nunca vuelve automáticamente al legado. ENOE y CONAPO quedan sin
+seleccionar para v2; los controles de periodo ENOE sólo aparecen si se solicita
+esa descarga opcional.
+
+## Calibración vial y tráfico por ciudad (`routing.driving_speed_multiplier`)
+
+En el **Paso 4 (Demanda y Cohortes)** del Wizard, el panel **Calibración Vial y
+Tráfico (OSRM)** permite ajustar `routing.driving_speed_multiplier` (slider
+`0.25–2.00` paso `0.05`, entrada numérica `0.25–2.50` y presets `1.00×` flujo
+libre ~40 km/h ref., `0.85×` tráfico moderado, `0.70×` tráfico denso /
+metrópoli, `0.55×` congestión severa).
+
+El ajuste se aplica **después del ruteo OSRM**: escala `drivingSeconds` como
+`round(raw / mult)` conservando intactas las distancias (`drivingDistance`), la
+caché `.demand-v2-routes.json`, el perfil `car.lua` y `beta_cache`, por lo que
+recompilar con «Solo Demanda» reutiliza OSRM sin re-rutear pares. El panel
+recuerda que Subway Builder aplica en tiempo de ejecución congestión dinámica
+(`0.8×–1.5×`, `CONGESTED_DRIVING_MULTIPLIER = 1.33×`) y `+180 s` de
+estacionamiento en origen y destino. En el **Paso 6 (Visor)**, `/api/demand-preview`
+expone `metadata.routing_calibration` para mostrar el multiplicador, factor de
+tiempo y velocidad media efectiva resultante.
 
 En v2 la compilación usa la referencia 0,120 por defecto, también en proyectos
 existentes sin beta manual ni selección explícita. `demand.beta` positivo tiene

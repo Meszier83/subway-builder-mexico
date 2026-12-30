@@ -358,13 +358,12 @@ def load_city_data(rel_or_abs_path: str) -> Dict[str, Any]:
     if not isinstance(data.get("macroeconomics"), dict):
         data["macroeconomics"] = {}
     macro = data["macroeconomics"]
-    if "modal_experiment" not in macro or not isinstance(macro["modal_experiment"], dict):
-        macro["modal_experiment"] = {
-            "enabled": False,
-            "preset": "canonical",
-            "traffic_speed_kmh": 40.0,
-            "motorization_rate": 1.0
-        }
+    routing = data.get("routing")
+    if not isinstance(routing, dict):
+        routing = {}
+        data["routing"] = routing
+    routing.setdefault("include_driving_path", False)
+    routing.setdefault("driving_speed_multiplier", 1.0)
     if not isinstance(data.get("pois"), list):
         data["pois"] = []
     if not isinstance(data.get("places"), list):
@@ -643,9 +642,10 @@ def save_full_city_data(rel_or_abs_path: str, data: Dict[str, Any]) -> str:
         f'  furness_tol: {float(macro_cfg.get("furness_tol", 0.02))}',
     ])
 
-    if 'demand' in data:
+    if 'demand' in data or 'routing' in data:
         from sb_mexico.demand_v2.request import validate_config
         validate_config(data)
+    if 'demand' in data:
         # The candidate contract is preserved in full, including explicit source roles.
         lines.insert(lines.index('macroeconomics:'), 'demand: ' + json.dumps(data['demand'], ensure_ascii=False))
 
@@ -979,19 +979,26 @@ def create_new_project(name: str, code: str, creator: str = "Creador", data_dir:
 
         "data_dir": resolved_data_dir,
         "data_exclusions": [],
+        "demand": {
+            "engine": "v2",
+            "target_year": 2025,
+            "boundary_policy": "closed",
+            "cohort_count": None
+        },
+        "routing": {
+            "include_driving_path": False,
+            "driving_speed_multiplier": 1.0
+        },
         "macroeconomics": {
-            "tasa_pea": 0.62,
-            "til_1_state": 0.45,
+            "residential_employment": "census_employed",
+            "workplace_employment": "auto",
             "sample_threshold": 500,
-            "default_growth_factor": 1.05,
-            "gravity_beta": 0.12,
             "max_distance_km": 50.0,
             "min_pop_size": 25,
             "target_pop_size": 150,
             "max_pop_size": 200,
             "furness_iterations": 15,
-            "furness_tol": 0.02,
-            "growth_factors": {}
+            "furness_tol": 0.02
         },
         "isolated_zones": [],
         "affluence_zones": [],
@@ -2575,11 +2582,15 @@ class WizardRequestHandler(BaseHTTPRequestHandler):
                         pipeline_report = os.path.join(os.path.dirname(target_path), 'demand_pipeline_report.json')
                         if candidate.get('engine') == 'v2' and os.path.isfile(pipeline_report):
                             with open(pipeline_report, encoding='utf-8') as stream:
-                                compiled_allocation = json.load(stream).get('allocation', {})
+                                compiled_report = json.load(stream)
+                            compiled_allocation = compiled_report.get('allocation', {})
                             if compiled_allocation.get('beta_policy'):
                                 demand_json['metadata']['beta_allocation'] = {
                                     key: compiled_allocation.get(key) for key in
                                     ('beta', 'beta_calibrated', 'beta_policy', 'distance_summary')}
+                            compiled_routing = compiled_report.get('routing', {})
+                            if compiled_routing.get('calibration'):
+                                demand_json['metadata']['routing_calibration'] = compiled_routing['calibration']
                     allocation_path = os.path.join(os.path.dirname(target_path), 'od_allocation_report.json')
                     if os.path.isfile(allocation_path):
                         with open(allocation_path, encoding='utf-8') as stream:

@@ -15,9 +15,7 @@ vm.createContext(context);
 for (const name of ['selectedDemandEngine','updateDemandEngineControls','onDemandBetaChanged','onDemandBetaSelectionChanged','formatDemandSensitivity'])
   vm.runInContext(source.match(new RegExp('    function '+name+'\\(.*?\\n    }','s'))[0],context);
 context.updateDemandEngineControls();
-for (const id of ['legacyMacroHeader','legacyMacroRates','legacyConapoPanel']) assert(controls.get(id).classList.contains('hidden'));
 assert(!controls.get('v2DemandPanel').classList.contains('hidden'));
-assert(controls.get('cfg_gravity_beta').disabled);
 assert.match(controls.get('v2BetaSummary').textContent,/Pendiente/);
 assert.equal(controls.get('cfg_demand_beta_selection').value,'reference');
 assert.match(controls.get('v2BetaSummary').textContent,/Referencia 0,120/);
@@ -42,8 +40,6 @@ assert.doesNotMatch(controls.get('v2BetaSummary').textContent,/Variación import
 context.window.demandV2SensitivityMetadata={file:'a.yaml',state:JSON.stringify(context.cityData),report:{status:'sensitive',comparisons:[]}};
 context.currentCityFile='b.yaml';context.updateDemandEngineControls();
 assert.match(controls.get('v2BetaSummary').textContent,/Pendiente/,'another project must not inherit results');
-controls.get('cfg_demand_engine').checked=false;context.updateDemandEngineControls();
-for (const id of ['legacyMacroHeader','legacyMacroRates','legacyConapoPanel']) assert(!controls.get(id).classList.contains('hidden'));
-assert(controls.get('v2DemandPanel').classList.contains('hidden'));
-assert(!controls.get('cfg_gravity_beta').disabled);
-console.log('Beta UI: engine scope, final metrics, stale state/project, manual/auto and legacy restoration: PASS');
+assert.equal(context.selectedDemandEngine(),'v2');
+assert(!controls.get('v2DemandPanel').classList.contains('hidden'));
+console.log('Beta UI: engine scope, final metrics, stale state/project, manual/auto and unconditional v2: PASS');

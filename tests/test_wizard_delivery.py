@@ -119,7 +119,10 @@ class WizardDeliveryTests(unittest.TestCase):
                                'network_identity': 'fixture', 'include_driving_path': False}
         self.save()
         wizard.save_full_city_data(str(self.config), self.cfg)
-        self.assertEqual(wizard.load_city_data(str(self.config))['routing'], self.cfg['routing'])
+        self.assertEqual(
+            wizard.load_city_data(str(self.config))['routing'],
+            {'driving_speed_multiplier': 1.0, **self.cfg['routing']},
+        )
         cache = {'network-coordinate-key': {'drivingDistance': 123, 'drivingSeconds': 45}}
         (self.out / '.demand-v2-routes.json').write_text(json.dumps(cache))
         def run(config_path, output_dir, **kwargs):
@@ -180,6 +183,21 @@ class WizardDeliveryTests(unittest.TestCase):
             preview = json.loads(read('/api/demand-preview?file=test.yaml'))
             self.assertEqual(sum(pop['size'] for pop in preview['pops']), 10)
             self.assertTrue(preview['metadata']['package_available'])
+            out_dir = Path(result['output_dir'])
+            (out_dir / 'demand_manifest.json').write_text(
+                json.dumps({'engine': 'v2', 'identity': 'fixture-id'}),
+                encoding='utf-8',
+            )
+            (out_dir / 'demand_pipeline_report.json').write_text(
+                json.dumps({'routing': {'calibration': {
+                    'driving_speed_multiplier': 0.7,
+                    'driving_time_multiplier': 1.4286,
+                    'effective_mean_kmh': 28.0,
+                }}}),
+                encoding='utf-8',
+            )
+            preview_cal = json.loads(read('/api/demand-preview?file=test.yaml'))
+            self.assertEqual(preview_cal['metadata']['routing_calibration']['driving_speed_multiplier'], 0.7)
             wizard.active_build['running'] = True
             read('/api/download?file=test.yaml', 409)
         finally:

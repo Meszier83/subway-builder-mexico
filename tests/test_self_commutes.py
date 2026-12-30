@@ -102,8 +102,11 @@ class SelfCommuteTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'self-commute'): validate_exported_commutes(pops,points,40)
 
     def test_production_blocks_a_self_commute_before_routing_or_export(self):
+        import yaml
         f = census_fixtures.CensusEmploymentTests(); f.setUp(); self.addCleanup(f.doCleanups)
-        path, _, _ = f.fixture_config()
+        path, cfg, _ = f.fixture_config()
+        cfg['demand'] = dict(engine='legacy')
+        path.write_text(yaml.safe_dump(cfg), encoding='utf-8')
         def corrupt_cluster(points,pops,**kwargs):
             broken = [dict(p,jobId=p['residenceId']) for p in pops]
             return points,broken

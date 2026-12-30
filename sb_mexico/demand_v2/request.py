@@ -50,6 +50,8 @@ def validate_config(config):
         if value is not None and (isinstance(value, bool) or not isinstance(value, (int, float)) or
                                   not __import__('math').isfinite(value) or value <= 0):
             raise ValueError('demand.' + key + ' must be finite and positive')
+    from sb_mexico.config_defaults import validate_routing_config
+    validate_routing_config(config)
     return demand
 
 

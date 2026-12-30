@@ -23,6 +23,7 @@ class DiagnosticEvidenceTests(unittest.TestCase):
         fixture.setUp()
         self.addCleanup(fixture.doCleanups)
         path, config, _ = fixture.fixture_config()
+        config['demand'] = dict(engine='legacy')
         config['isolated_zones'] = [dict(name='Fixture', bbox=[-180,-90,180,90])]
         path.write_text(yaml.safe_dump(config), encoding='utf-8')
         with patch('sb_mexico.pipeline.ROOT_DIR', str(fixture.root)), patch('sb_mexico.pipeline.console'), patch('sb_mexico.pipeline.is_docker_available', return_value=(False,None)):

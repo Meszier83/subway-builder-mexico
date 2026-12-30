@@ -407,5 +407,68 @@ class EndToEndTests(unittest.TestCase):
         self.assertNotIn('MUTATED', evidence3['census'].columns)
         self.assertEqual(len(evidence3['census']), len(evidence1['census']))
 
+    def test_driving_speed_multiplier_validation_and_post_osrm_scaling(self):
+        from sb_mexico.demand_v2.engine import apply_driving_speed_multiplier
+        from sb_mexico.demand_v2.request import beta_identity, identity, validate_config
+        for bad in (True, False, -1, 0, 0.24, 2.51, '0.7', float('nan'), float('inf')):
+            with self.assertRaises(ValueError):
+                validate_config({'routing': {'driving_speed_multiplier': bad}})
+        for ok_val in (0.25, 0.7, 1, 1.0, 2.5):
+            validate_config({'routing': {'driving_speed_multiplier': ok_val}})
+
+        sample = [{'drivingSeconds': 1, 'drivingDistance': 100, 'size': 10},
+                  {'drivingSeconds': 0, 'drivingDistance': 0, 'size': 5},
+                  {'drivingSeconds': None, 'drivingDistance': 0, 'size': 2}]
+        floor_summary = apply_driving_speed_multiplier(sample, 2.5)
+        self.assertEqual(sample[0]['drivingSeconds'], 1)
+        self.assertEqual(sample[1]['drivingSeconds'], 0)
+        self.assertIsNone(sample[2]['drivingSeconds'])
+        self.assertEqual(floor_summary['driving_speed_multiplier'], 2.5)
+        self.assertEqual(floor_summary['driving_time_multiplier'], 0.4)
+
+        route_cache_path = self.root / '.demand-v2-routes.json'
+        def fake_provider(missing_pops, _pts, _include):
+            out = {}
+            for p in missing_pops:
+                p['drivingDistance'] = 4000
+                p['drivingSeconds'] = 360
+                out[(p['residenceId'], p['jobId'])] = ('osrm', 'ok')
+            return out
+
+        req_base = self.request()
+        req_base.route_cache = route_cache_path
+        req_base.route_provider = fake_provider
+        base = build_demand(req_base)
+        cached_before = route_cache_path.read_text(encoding='utf-8')
+        self.assertIn('osrm:ok', base['report']['routing']['provenance'])
+
+        self.config['routing'] = {'driving_speed_multiplier': 0.5}
+        req_slow = self.request()
+        req_slow.route_cache = route_cache_path
+        req_slow.route_provider = lambda *a: self.fail('OSRM cache should be reused when only driving_speed_multiplier changes')
+        base_fp, base_files = identity(req_base)
+        slow_fp, _ = identity(req_slow)
+        self.assertEqual(beta_identity(req_slow, base_files), beta_identity(req_base, base_files))
+        self.assertNotEqual(slow_fp, base_fp)
+        slow = build_demand(req_slow)
+        self.assertEqual(route_cache_path.read_text(encoding='utf-8'), cached_before)
+        self.assertIn('cached_osrm', slow['report']['routing']['provenance'])
+
+        for pop_b, pop_s in zip(base['game']['pops'], slow['game']['pops']):
+            self.assertEqual(pop_s['drivingDistance'], pop_b['drivingDistance'])
+            self.assertEqual(pop_s['size'], pop_b['size'])
+            raw_sec = pop_b['drivingSeconds']
+            expected_sec = max(1, int(round(raw_sec / 0.5))) if raw_sec > 0 else raw_sec
+            self.assertEqual(pop_s['drivingSeconds'], expected_sec)
+
+        cal = slow['report']['routing']['calibration']
+        self.assertEqual(cal['driving_speed_multiplier'], 0.5)
+        self.assertEqual(cal['driving_time_multiplier'], 2.0)
+        self.assertEqual(cal['raw_median_seconds'], 360.0)
+        self.assertEqual(cal['scaled_median_seconds'], 720.0)
+        self.assertEqual(cal['raw_mean_seconds'], 360.0)
+        self.assertEqual(cal['scaled_mean_seconds'], 720.0)
+        self.assertAlmostEqual(cal['effective_mean_kmh'], 20.0, places=2)
+
 
 if __name__=='__main__': unittest.main()

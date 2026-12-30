@@ -218,6 +218,9 @@ class TestWizardPersistence(unittest.TestCase):
 
             self.assertIn("exclusion_zones", data)
             self.assertEqual(data["exclusion_zones"], [])
+            self.assertEqual(data["demand"]["engine"], "v2")
+            self.assertEqual(data["routing"]["driving_speed_multiplier"], 1.0)
+            self.assertNotIn("modal_experiment", data.get("macroeconomics", {}))
 
         finally:
             if os.path.exists(created_path):
@@ -278,6 +281,25 @@ class TestWizardPersistence(unittest.TestCase):
             self.assertEqual(m.get("cohort_mode"), "rigid")
             self.assertEqual(m.get("cohort_preset"), "canonical_200")
 
+        finally:
+            if os.path.exists(tmp_yaml):
+                os.remove(tmp_yaml)
+
+    def test_driving_speed_multiplier_persistence_and_validation(self):
+        tmp_yaml = os.path.join(os.path.dirname(__file__), "tmp_routing_speed_test.yaml")
+        try:
+            data = {
+                "city": {"code": "SPD", "name": "Speed City", "bbox": [-87.0, 21.0, -86.8, 21.2]},
+                "demand": {"engine": "v2"},
+                "routing": {"include_driving_path": False, "driving_speed_multiplier": 0.7},
+            }
+            save_full_city_data(tmp_yaml, data)
+            reloaded = load_city_data(tmp_yaml)
+            self.assertEqual(reloaded["routing"]["driving_speed_multiplier"], 0.7)
+            for bad in (0.1, 3.0, True):
+                bad_cfg = {"city": dict(data["city"]), "routing": {"driving_speed_multiplier": bad}}
+                with self.assertRaises(ValueError):
+                    save_full_city_data(tmp_yaml, bad_cfg)
         finally:
             if os.path.exists(tmp_yaml):
                 os.remove(tmp_yaml)

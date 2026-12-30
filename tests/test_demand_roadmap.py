@@ -75,6 +75,7 @@ class TestDemandRoadmap(unittest.TestCase):
                           for y, p in [(2020,100), (2024,115), (2026,150)]]).to_csv(root/'conapo.csv', index=False)
             cfg = dict(city=dict(code='TST',name='Test',description='Test',bbox=[-87,20,-86,22],
                                  residential_placement='legacy'),
+                       demand=dict(engine='legacy'),
                        data_dir=str(root), macroeconomics=dict(tasa_pea=.65, til_1_state=.45,projection_year=2024,
                                  residential_employment='legacy', workplace_employment='legacy'))
             path = root/'city.yaml'

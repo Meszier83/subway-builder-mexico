@@ -29,7 +29,7 @@ function harness() {
     showToast(message){context.error=message;}, saves:0, fetches:0,
     async saveCurrentCity(){context.saves++; context.syncStateFromInputs(); return true;},
     async fetch(){context.fetches++; return {ok:true,json:async()=>({points:[],
-      diagnostics:{workplace_mode:'auto', employment_mode:'census_employed', residential_employment:{placement:{retained:{
+      diagnostics:{engine:'v2', identity:'v2-id', candidate_report:{target_year:2025}, workplace_mode:'auto', employment_mode:'census_employed', residential_employment:{placement:{retained:{
         blocks:2, projected_employed:96, by_source:{published_block:{blocks:1},ageb_residual:{blocks:1}}}}}}})};}};
   for (const name of ['updateBboxLayer','updateBboxDimensionsDisplay','toggleBboxLock',
     'updateCohortUIFromData','updateCohortTelemetry','toggleModalExperimentControls','updateModalSimulatorPreview',
@@ -93,14 +93,14 @@ function harness() {
 
   workplace.element('cfg_workplace_employment').value = 'ce_bounded';
   workplace.element('cfg_workplace_employment').listeners.get('change')();
-  assert.equal(workplace.context.cityData.macroeconomics.workplace_employment, 'ce_bounded');
-  workplace.context.fetch = async()=>({ok:true,json:async()=>({points:[],diagnostics:{employment_mode:'census_employed',workplace_mode:'ce_bounded',workplace_employment:{mode:'ce_bounded',comparability:'UNVERIFIED_SOURCE_COMPARABILITY',control_gate_reasons:['Missing CE sources'],bbox_attraction:50,controls:[]}}})});
+  assert.equal(workplace.context.cityData.macroeconomics.workplace_employment, 'auto');
+  workplace.context.fetch = async()=>({ok:true,json:async()=>({points:[],diagnostics:{engine:'v2',identity:'v2-id',candidate_report:{target_year:2025},demand_reference:'eic2025',employment_mode:'census_employed',workplace_mode:'auto',workplace_employment:{mode:'ce_bounded',comparability:'UNVERIFIED_SOURCE_COMPARABILITY',control_gate_reasons:['Missing CE sources'],bbox_attraction:50,controls:[]}}})});
   await workplace.context.loadDemandDensityForPoi();
   assert.match(workplace.element('workplaceCoverage').textContent, /DESACTIVADA/);
   assert.match(workplace.element('buildWorkplaceSourceStatus').textContent, /Missing CE sources/);
   workplace.context.fetch = async()=>({ok:true,json:async()=>({points:[],diagnostics:{workplace_mode:'legacy'}})});
   await workplace.context.loadDemandDensityForPoi();
-  assert.match(workplace.context.error, /no coincide/);
+  assert.match(workplace.context.error, /no corresponde/);
   assert.match(workplace.element('workplaceCoverage').textContent, /Vista sin validar/);
   const {context:c, element:e} = harness();
   c.populateFormFields();
@@ -121,11 +121,11 @@ function harness() {
   c.saveCurrentCity=async()=>true;
   c.fetch=async()=>({ok:true,json:async()=>({points:[],diagnostics:{employment_mode:'census_employed'}})});
   await c.loadDemandDensityForPoi();
-  assert.match(c.error,/referencia EIC 2025/,'A census preview must not be accepted as EIC');
+  assert.match(c.error,/no corresponde/,'A non-v2 preview must not be accepted under v2');
   e('cfg_demographic_reference').value='projected';
   c.syncStateFromInputs();
-  assert.equal(c.cityData.macroeconomics.projection_year,2026);
-  assert.equal(c.cityData.macroeconomics.demographic_reference,undefined);
+  assert.equal(c.cityData.macroeconomics.projection_year,2025);
+  assert.equal(c.cityData.macroeconomics.demographic_reference.mode,'eic2025');
   c.fetch=originalFetch;
   e('cfg_residential_employment').value='census_employed';
   e('cfg_residential_employment').listeners.get('change')();
@@ -143,7 +143,7 @@ function harness() {
   c.saveCurrentCity=async()=>true;
   c.fetch=async()=>({ok:true,json:async()=>({points:[],diagnostics:{employment_mode:'legacy'}})});
   await c.loadDemandDensityForPoi();
-  assert.match(c.error,/no coincide/,'A stale backend must not be presented as census demand');
+  assert.match(c.error,/no corresponde/,'A stale backend must not be presented as v2 demand');
   assert.equal(e('employmentCoverage').textContent,'');
   c.saveCurrentCity=async()=>false;
   const fetches=c.fetches;

@@ -48,3 +48,26 @@ class DemandDefaultTests(unittest.TestCase):
                 self.assertEqual(actual['macroeconomics']['residential_employment'], 'legacy')
                 self.assertEqual(actual['macroeconomics']['workplace_employment'], 'legacy')
                 self.assertEqual(actual['macroeconomics']['od_allocation'], 'legacy')
+
+    def test_omitted_engine_defaults_to_v2_even_with_legacy_macroeconomics(self):
+        import warnings
+        from sb_mexico.config_defaults import apply_demand_defaults, validate_routing_config
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter('always')
+            cfg = apply_demand_defaults({
+                'macroeconomics': {
+                    'tasa_pea': 0.65,
+                    'til_1_state': 0.45,
+                    'default_growth_factor': 1.05,
+                    'workplace_employment': 'legacy',
+                }
+            })
+        self.assertEqual(cfg['demand']['engine'], 'v2')
+        self.assertFalse(any(issubclass(w.category, DeprecationWarning) for w in caught))
+        with self.assertWarns(DeprecationWarning):
+            legacy = apply_demand_defaults({'demand': {'engine': 'legacy'}})
+        self.assertEqual(legacy['demand']['engine'], 'legacy')
+        self.assertEqual(validate_routing_config({'routing': {'driving_speed_multiplier': 0.7}}), 0.7)
+        for bad in (True, 0.24, 2.51, '0.7', float('nan'), float('inf')):
+            with self.assertRaises(ValueError):
+                validate_routing_config({'routing': {'driving_speed_multiplier': bad}})

@@ -121,6 +121,9 @@ def build_demand(request, stage='export'):
                     pops.append(dict(id='pop_v2_'+hashlib.sha256(raw).hexdigest()[:20],
                                      residenceId=cell['origin'],jobId=cell['destination'],size=count))
     routing.update(excluded_no_route_pairs=[list(p) for p in sorted(forbidden)],support_refinements=attempt)
+    from sb_mexico.config_defaults import validate_routing_config
+    speed_multiplier = validate_routing_config(request.config)
+    routing['calibration'] = apply_driving_speed_multiplier(pops, speed_multiplier)
     from sb_mexico.gravity import sync_demand_points_and_pops, sanitize_demand_points
     game_points, pops = sync_demand_points_and_pops(game_points, pops, remove_orphans=True,
         include_driving_path=bool(cfg.get('routing', {}).get('include_driving_path', False)))
@@ -153,6 +156,60 @@ def build_demand(request, stage='export'):
     result['report'].update(engine='v2', points=len(game_points), cohorts=len(pops),
                             commuters=result['report']['export']['commuters'])
     return result
+
+
+def _weighted_median(pairs):
+    """Return the traveler-weighted median of (value, weight) tuples."""
+    if not pairs:
+        return 0.0
+    ordered = sorted(pairs, key=lambda item: item[0])
+    total = sum(w for _, w in ordered)
+    if total <= 0:
+        return float(ordered[len(ordered) // 2][0])
+    half = total / 2.0
+    acc = 0.0
+    for val, w in ordered:
+        acc += w
+        if acc >= half:
+            return float(val)
+    return float(ordered[-1][0])
+
+
+def apply_driving_speed_multiplier(pops, multiplier=1.0):
+    """Scale post-OSRM drivingSeconds by 1/multiplier without mutating cached route entries."""
+    mult = float(multiplier)
+    raw_pairs = []
+    scaled_pairs = []
+    total_dist_weighted = 0.0
+    total_scaled_sec_weighted = 0.0
+    total_weight = 0
+    for pop in pops:
+        weight = max(1, int(pop.get('size', 1)))
+        raw_sec = float(pop.get('drivingSeconds', 0) or 0)
+        dist_m = float(pop.get('drivingDistance', 0) or 0)
+        raw_pairs.append((raw_sec, weight))
+        if mult != 1.0 and raw_sec > 0:
+            scaled_sec = max(1, int(round(raw_sec / mult)))
+            pop['drivingSeconds'] = scaled_sec
+        else:
+            scaled_sec = int(round(raw_sec))
+        scaled_pairs.append((float(scaled_sec), weight))
+        total_weight += weight
+        total_dist_weighted += dist_m * weight
+        total_scaled_sec_weighted += scaled_sec * weight
+
+    raw_mean = (sum(v * w for v, w in raw_pairs) / total_weight) if total_weight > 0 else 0.0
+    scaled_mean = (total_scaled_sec_weighted / total_weight) if total_weight > 0 else 0.0
+    effective_kmh = (3.6 * total_dist_weighted / total_scaled_sec_weighted) if total_scaled_sec_weighted > 0 else 0.0
+    return {
+        'driving_speed_multiplier': round(mult, 4),
+        'driving_time_multiplier': round(1.0 / mult, 4),
+        'raw_mean_seconds': round(raw_mean, 2),
+        'scaled_mean_seconds': round(scaled_mean, 2),
+        'raw_median_seconds': round(_weighted_median(raw_pairs), 2),
+        'scaled_median_seconds': round(_weighted_median(scaled_pairs), 2),
+        'effective_mean_kmh': round(effective_kmh, 2),
+    }
 
 
 def route_commutes(request, pops, points):

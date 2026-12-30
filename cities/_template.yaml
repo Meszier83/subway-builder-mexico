@@ -33,34 +33,22 @@ city:
   # lod_peripheral_buildings: "none"  # "none" (apagados), "large_only" (>1000m²), "all"
 
 
+demand:
+  engine: "v2"                        # Motor canónico activo (legacy está deprecado)
+  target_year: 2025                   # Año de referencia observada EIC/CPV (2020 o 2025)
+  boundary_policy: "closed"
+  cohort_count: null
+
 macroeconomics:
-  residential_employment: "census_employed" # CPV POCUPADA, con reconstrucción controlada
-  workplace_employment: "auto" # Inspección automática CE; aviso explícito si falta detalle
-  tasa_pea: 0.62                      # Tasa de participación laboral (ENOE)
-  til_1_state: 0.45                   # Tasa de informalidad laboral estatal (ENOE)
-  sample_threshold: 500               # Mínimo de muestra formal para calibrar municipio
-  default_growth_factor: 1.05         # Factor de proyección demográfica base (1.00 = Censo 2020 puro)
-  gravity_beta: 0.12                  # Coeficiente de fricción espacial (0.10 a 0.14 recomendado)
-  max_distance_km: 55.0               # Límite máximo de distancia para viajes urbanos
-  min_pop_size: 25                    # Tamaño mínimo de cohorte (evita micro-pops ineficientes de 1-10 pax)
-  target_pop_size: 150                # Tamaño objetivo de empaquetado de cohortes (150-180 pax)
-  max_pop_size: 200                   # Tamaño máximo por cohorte de viaje (estándar nativo Subway Builder: 200)
-
-  # --- MÓDULO EXPERIMENTAL (Opcional): Competitividad Modal (Auto vs. Metro) ---
-  # Simula congestión vial urbana y usuarios cautivos de transporte colectivo.
-  # Por defecto false para respetar el estándar canónico oficial a flujo libre (40 km/h).
-  modal_experiment:
-    enabled: false                    # true para activar la simulación de tráfico y baja motorización
-    preset: "custom"                  # canonical, moderate_traffic, cdmx_peak, captive_transit, custom
-    traffic_speed_kmh: 22.0           # Velocidad promedio del auto (15 a 45 km/h)
-    motorization_rate: 0.40           # Tasa de hogares con auto (0.15 a 0.85; el resto usa colectivo lento)
-
-  # Proyecciones demográficas municipales oficiales (CONAPO / INEGI):
-  # Factor = (Población Proyectada CONAPO Año Actual / Población Censo CPV 2020)
-  # Claves en formato EEMMM (Entidad 2 dígitos + Municipio 3 dígitos)
-  growth_factors:
-    "23005": 1.07                     # Benito Juárez (Cancún): +7% (968k vs 904k)
-    "23003": 1.05                     # Isla Mujeres: +5%
+  residential_employment: "census_employed" # Ocupados del Censo
+  workplace_employment: "auto"              # Selección automática CE/SAIC o DENUE acotado
+  max_distance_km: 55.0               # Límite máximo de distancia para viajes urbanos (km)
+  min_pop_size: 25                    # Tamaño mínimo de cohorte
+  target_pop_size: 150                # Tamaño objetivo de empaquetado de cohortes
+  max_pop_size: 200                   # Tamaño máximo por cohorte (estándar Subway Builder: 200)
+  sample_threshold: 500
+  furness_iterations: 15
+  furness_tol: 0.02
 
 # ==============================================================================
 # CONFIGURACIÓN DE RUTEO Y RED VIAL (OSRM)
@@ -71,6 +59,11 @@ routing:
   # límite rígido de 512 MB de V8 en Electron (Subway Builder).
   # true: Habilita geometrías para auditoría GIS o herramientas externas.
   include_driving_path: false
+  # Multiplicador de velocidad vial respecto a OSRM flujo libre (~40 km/h base).
+  # Rango permitido: [0.25, 2.5]. Ejemplo: 0.75 reduce velocidad al 75% (+33% drivingSeconds).
+  # Nota: El juego ya aplica multiplicadores de hora pico (0.8x-1.5x), congestión (1.33x)
+  # y estacionamiento (+180s) en tiempo de ejecución; usar 1.0 por defecto.
+  driving_speed_multiplier: 1.0
 
 
 # ==============================================================================

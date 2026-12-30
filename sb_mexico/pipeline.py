@@ -9,6 +9,7 @@ con validaciones automáticas de integridad.
 import os
 import glob
 import json
+import warnings
 import zipfile
 import yaml
 import numpy as np
@@ -538,6 +539,25 @@ def execute_pipeline(
     if cfg.get('demand', {}).get('engine') == 'v2':
         from sb_mexico.demand_v2.integration import execute_candidate
         return execute_candidate(cfg, ROOT_DIR, project_dir, out_dir, include_driving_path, skip_packaging=skip_packaging)
+
+    from sb_mexico.config_defaults import validate_routing_config
+    speed_mult = validate_routing_config(cfg)
+    if abs(speed_mult - 1.0) > 1e-9:
+        raise ValueError(
+            "routing.driving_speed_multiplier solo es compatible con demand.engine='v2'; "
+            "migra tu configuración a v2 o restablece driving_speed_multiplier a 1.0."
+        )
+    warnings.warn(
+        "demand.engine='legacy' está deprecado y será eliminado en una versión futura; migra a demand.engine='v2'.",
+        DeprecationWarning,
+        stacklevel=2,
+    )
+    console.print(Panel(
+        "[bold yellow]ADVERTENCIA DE DEPRECACIÓN:[/bold yellow] El motor de demanda [bold]legacy[/bold] está deprecado "
+        "y será eliminado en una versión futura.\nActualiza tu configuración a [cyan]demand: {engine: \"v2\"}[/cyan] "
+        "o configura tu proyecto desde el Wizard.",
+        border_style="yellow",
+    ))
 
     console.print(f"\n[bold yellow]2. Ingesta y Calibración INEGI[/bold yellow]")
 
@@ -1332,11 +1352,18 @@ def package_demand_outputs(out_dir, city_code, demand_out_path, clean_demand_poi
         ))
         return demand_out_path
 
+    try:
+        from sb_mexico.thumbnail import generate_city_thumbnail
+        generate_city_thumbnail(out_dir)
+    except Exception as thumb_err:
+        console.print(f"[yellow][WARN] No se pudo generar thumbnail.svg: {thumb_err}[/yellow]")
+
     files_to_pack = [
         "config.json",
         "demand_data.json",
         "special_demand_points.json",
         "description.md",
+        "thumbnail.svg",
         f"{city_code}.pmtiles",
         "buildings_index.bin.gz",
         "roads.geojson",

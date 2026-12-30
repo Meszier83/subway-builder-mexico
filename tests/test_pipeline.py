@@ -35,5 +35,34 @@ class TestPipeline(unittest.TestCase):
             os.remove(f1.name)
             os.remove(f2.name)
 
+    def test_legacy_rejects_non_unit_driving_speed_multiplier(self):
+        from sb_mexico.pipeline import execute_pipeline
+        with tempfile.NamedTemporaryFile(mode='w', suffix='.yaml', delete=False, encoding='utf-8') as f:
+            yaml.safe_dump({
+                "city": {"code": "LEG", "name": "LegacyTest", "bbox": [-87.0, 21.0, -86.8, 21.2]},
+                "macroeconomics": {},
+                "pois": [],
+                "demand": {"engine": "legacy"},
+                "routing": {"driving_speed_multiplier": 0.75},
+            }, f)
+            tmp_name = f.name
+        try:
+            with self.assertRaises(ValueError):
+                execute_pipeline(tmp_name, skip_map=True)
+        finally:
+            os.remove(tmp_name)
+
+    def test_legacy_emits_deprecation_warning_before_execution(self):
+        import warnings
+        from sb_mexico.config_defaults import apply_demand_defaults
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
+            cfg = apply_demand_defaults({
+                "city": {"code": "LEG", "name": "LegacyWarn", "bbox": [-87.0, 21.0, -86.8, 21.2]},
+                "demand": {"engine": "legacy"},
+            })
+        self.assertEqual(cfg["demand"]["engine"], "legacy")
+        self.assertTrue(any(issubclass(w.category, DeprecationWarning) for w in caught))
+
 if __name__ == "__main__":
     unittest.main()

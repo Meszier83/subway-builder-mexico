@@ -176,6 +176,7 @@ class CensusEmploymentTests(unittest.TestCase):
             per_ocu='11 a 30 personas') for i in (1, 2)]).to_csv(data / 'denue.csv', index=False)
         cfg = dict(city=dict(code='TST', name='Test', description='Test', bbox=[-87,20,-86,22],
                              grid_size=.001, min_residents=0),
+                   demand=dict(engine='legacy'),
                    data_dir=str(data), macroeconomics=dict(
                              tasa_pea=.65, til_1_state=.45, projection_year=2026, default_growth_factor=1.2))
         path = self.root / 'city.yaml'; wizard.save_full_city_data(str(path), cfg)

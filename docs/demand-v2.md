@@ -1,7 +1,11 @@
-# Motor candidato de demanda
+# Motor de demanda v2
 
-El motor activo se conserva. `demand.engine: v2` selecciona el candidato; volver a
-`legacy` restaura el anterior. No migra ciudades ni reinterpreta POIs.
+`demand.engine: v2` es el motor predeterminado del repositorio y el único motor
+expuesto en el Wizard web. `demand.engine: legacy` se mantiene obsoleto
+(*deprecated*) únicamente para ejecuciones CLI puntuales (emite
+`DeprecationWarning` y falla con error si se combina con
+`routing.driving_speed_multiplier != 1.0`). No migra ciudades existentes en
+`cities/` ni reinterpreta POIs.
 
 Resultados medidos y límites de aceptación: [Estado del candidato](demand-v2-acceptance.md).
 
@@ -21,6 +25,9 @@ demand:
     ce: [data/PROYECTO/SAIC.csv]
     eic_indicators: [data/eic2025/conjunto_datos_eic2025_105.csv]
     eic_persons: [data/eic2025/personas23.csv]
+routing:
+  include_driving_path: false
+  driving_speed_multiplier: 1.0  # escala post-OSRM en [0.25, 2.5]; 0.70 = ~1.43x tiempos
 ```
 
 Sin `sources`, el adaptador resuelve los mismos archivos del proyecto y la raíz
@@ -138,10 +145,20 @@ Véase [OD entero y cuotas](demand-od-rounding.md).
 
 El ruteo usa la preparación OSRM existente cuando hay PBF y Docker disponibles.
 Un proveedor explícito `routing.osrm_url` requiere `routing.network_identity`
-para identificar la red y el perfil usados. La caché
+para identificar la red y el perfil usados. La caché `.demand-v2-routes.json`
 incluye esa identidad, coordenadas finales y opción de geometría; solo guarda rutas
 OSRM verificadas. Sin proveedor usa respaldo canónico declarado. Un `no_route`
 confirmado impide exportar ese resultado.
+
+Después de `route_commutes()` y antes de `sync_demand_points_and_pops()`,
+`routing.driving_speed_multiplier` (rango válido `[0.25, 2.5]`, predeterminado
+`1.0`) escala `drivingSeconds` como `max(1, round(raw_sec / multiplier))` para
+pares con `raw_sec > 0`, manteniendo intacta `drivingDistance`, el perfil
+`/opt/car.lua`, el grafo OSRM y los valores crudos en `.demand-v2-routes.json`
+y `beta_cache`. Cambiar únicamente `driving_speed_multiplier` conserva el 100 %
+de la caché de rutas OSRM y beta, invalidando solo la identidad de exportación
+(`identity()`) para regenerar `demand_data.json` rápidamente y registrar las
+métricas calibradas en `demand_pipeline_report.json` (`routing.calibration`).
 
 El Wizard ofrece el selector del motor y evaluación del candidato sin cambiarlo.
 La evaluación usa un trabajo en segundo plano y consultas breves de estado,
